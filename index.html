@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi Karyawan - Masuk</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<div class="w-full max-w-sm bg-white rounded-2xl shadow p-6">
+  <h1 class="text-2xl font-bold text-center text-blue-700">📍 Absensi Karyawan</h1>
+  <div class="flex mt-5 mb-4 bg-slate-100 rounded-lg p-1 text-sm font-semibold">
+    <button id="tL" class="flex-1 py-2 rounded-md bg-white shadow">Masuk</button>
+    <button id="tR" class="flex-1 py-2 rounded-md">Daftar</button>
+  </div>
+  <div class="space-y-3">
+    <input id="name" placeholder="Nama Lengkap" class="hidden w-full border rounded-lg p-3">
+    <input id="email" type="email" placeholder="Email" class="w-full border rounded-lg p-3">
+    <input id="pass" type="password" placeholder="Password (min. 6 karakter)" class="w-full border rounded-lg p-3">
+    <button id="go" class="w-full bg-blue-600 text-white rounded-lg p-3 font-semibold">Masuk</button>
+    <p id="msg" class="text-sm text-center"></p>
+  </div>
+</div>
+<script src="js/common.js"></script>
+<script>
+let reg = false;
+const setMode = r => {
+  reg = r;
+  $('name').classList.toggle('hidden', !r);
+  $('go').textContent = r ? 'Daftar' : 'Masuk';
+  $('tL').className = 'flex-1 py-2 rounded-md ' + (r ? '' : 'bg-white shadow');
+  $('tR').className = 'flex-1 py-2 rounded-md ' + (r ? 'bg-white shadow' : '');
+  $('msg').textContent = '';
+};
+$('tL').onclick = () => setMode(false);
+$('tR').onclick = () => setMode(true);
+const say = (t, ok) => { $('msg').textContent = t; $('msg').className = 'text-sm text-center ' + (ok ? 'text-green-600' : 'text-red-600'); };
+
+async function redirect(uid) {
+  const { data: p } = await sb.from('profiles').select('role').eq('id', uid).single();
+  location.href = p && p.role === 'admin' ? 'admin.html' : 'user.html';
+}
+$('go').onclick = async () => {
+  const email = $('email').value.trim(), password = $('pass').value, full_name = $('name').value.trim();
+  if (!email || !password || (reg && !full_name)) return say('Lengkapi semua kolom');
+  $('go').disabled = true; say('Memproses...', true);
+  if (reg) {
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name } } });
+    $('go').disabled = false;
+    if (error) return say(error.message);
+    if (data.session) return redirect(data.user.id);
+    say('Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk.', true);
+  } else {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    $('go').disabled = false;
+    if (error) return say(error.message);
+    redirect(data.user.id);
+  }
+};
+sb.auth.getSession().then(({ data: { session } }) => { if (session) redirect(session.user.id); });
+</script>
+</body>
+</html>

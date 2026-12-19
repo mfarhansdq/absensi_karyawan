@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Admin</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen pb-10">
+<header class="bg-slate-800 text-white p-4 flex justify-between items-center">
+  <b>🛠 Admin Absensi</b><button onclick="logout()" class="text-sm bg-slate-700 px-3 py-1 rounded">Keluar</button>
+</header>
+<main class="p-4 space-y-4 max-w-5xl mx-auto">
+  <section class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+    <div class="bg-green-100 rounded-xl p-3"><b id="sH" class="text-2xl block">0</b>Sudah Hadir</div>
+    <div class="bg-red-100 rounded-xl p-3"><b id="sT" class="text-2xl block">0</b>Terlambat</div>
+    <div class="bg-blue-100 rounded-xl p-3"><b id="sI" class="text-2xl block">0</b>Izin/Cuti</div>
+    <div class="bg-yellow-100 rounded-xl p-3"><b id="sB" class="text-2xl block">0</b>Belum Absen</div>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-4">
+    <h2 class="font-bold mb-2">Log Absensi</h2>
+    <div class="flex flex-wrap gap-2 mb-3">
+      <input id="fFrom" type="date" class="border rounded p-2"><input id="fTo" type="date" class="border rounded p-2">
+      <input id="fQ" placeholder="Cari nama..." class="border rounded p-2 flex-1 min-w-32">
+      <button onclick="loadAtt()" class="bg-blue-600 text-white px-4 rounded">Filter</button>
+      <button onclick="exportCsv()" class="bg-green-600 text-white px-4 rounded">Export CSV</button>
+    </div>
+    <div class="overflow-x-auto"><table class="w-full text-sm text-left">
+      <thead class="bg-slate-100"><tr><th class="p-2">Tanggal</th><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+      <tbody id="tb"></tbody></table></div>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-4">
+    <h2 class="font-bold mb-2">Pengajuan Izin & Cuti</h2>
+    <div id="lv" class="space-y-2 text-sm"></div>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-4 space-y-2">
+    <h2 class="font-bold">Pengaturan Kantor</h2>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <label>Latitude<input id="cLat" type="number" step="any" class="w-full border rounded p-2"></label>
+      <label>Longitude<input id="cLng" type="number" step="any" class="w-full border rounded p-2"></label>
+      <label>Radius (meter)<input id="cRad" type="number" class="w-full border rounded p-2"></label>
+      <label>Toleransi telat (menit)<input id="cTol" type="number" class="w-full border rounded p-2"></label>
+      <label>Jam masuk<input id="cIn" type="time" class="w-full border rounded p-2"></label>
+      <label>Jam pulang<input id="cOut" type="time" class="w-full border rounded p-2"></label>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="myLoc()" class="border px-3 py-2 rounded text-sm">📍 Ambil Lokasi Saya Saat Ini</button>
+      <button onclick="saveCfg()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">Simpan</button>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+  <div class="bg-white rounded-xl p-4 max-w-md w-full max-h-full overflow-auto text-sm" onclick="event.stopPropagation()" id="mbody"></div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+let rows = [];
+(async () => {
+  if (!await guard('admin')) return;
+  $('fFrom').value = $('fTo').value = today();
+  loadStats(); loadAtt(); loadLeaves(); loadCfg();
+})();
+
+async function loadStats() {
+  const t = today();
+  const [u, a, l] = await Promise.all([
+    sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'user'),
+    sb.from('attendances').select('status').eq('work_date', t),
+    sb.from('leaves').select('user_id').eq('status', 'Disetujui').lte('start_date', t).gte('end_date', t)
+  ]);
+  const hadir = (a.data || []).length, izin = new Set((l.data || []).map(x => x.user_id)).size;
+  $('sH').textContent = hadir;
+  $('sT').textContent = (a.data || []).filter(x => x.status === 'Terlambat').length;
+  $('sI').textContent = izin;
+  $('sB').textContent = Math.max(0, (u.count || 0) - hadir - izin);
+}
+
+async function loadAtt() {
+  let q = sb.from('attendances').select('*, profiles(full_name,email)').order('work_date', { ascending: false }).order('check_in', { ascending: false });
+  if ($('fFrom').value) q = q.gte('work_date', $('fFrom').value);
+  if ($('fTo').value) q = q.lte('work_date', $('fTo').value);
+  const { data, error } = await q; if (error) return alert(error.message);
+  const k = $('fQ').value.toLowerCase();
+  rows = (data || []).filter(r => (r.profiles?.full_name || '').toLowerCase().includes(k));
+  $('tb').innerHTML = rows.map((r, i) => `<tr class="border-t cursor-pointer hover:bg-slate-50" onclick="detail(${i})">
+    <td class="p-2">${fmtDate(r.work_date)}</td><td>${esc(r.profiles?.full_name)}</td><td>${fmtTime(r.check_in)}</td><td>${fmtTime(r.check_out)}</td>
+    <td class="${r.status === 'Terlambat' ? 'text-red-600' : 'text-green-600'}">${r.status}${r.late_minutes ? ' (' + r.late_minutes + 'm)' : ''}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="p-3 text-slate-400">Tidak ada data</td></tr>';
+}
+
+function detail(i) {
+  const r = rows[i];
+  const blk = (t, time, ph, la, ln) => ph ? `<div class="mb-3"><b>${t}</b> ${fmtTime(time)}<img src="${pubUrl(ph)}" class="rounded mt-1 w-full">
+    <a class="text-blue-600 underline" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${la},${ln}">📍 ${la?.toFixed(6)}, ${ln?.toFixed(6)}</a></div>` : '';
+  $('mbody').innerHTML = `<h3 class="font-bold mb-2">${esc(r.profiles?.full_name)} — ${fmtDate(r.work_date)}</h3>
+    ${blk('Masuk', r.check_in, r.check_in_photo, r.check_in_lat, r.check_in_lng)}${blk('Pulang', r.check_out, r.check_out_photo, r.check_out_lat, r.check_out_lng)}
+    <button class="w-full border rounded p-2" onclick="$('modal').classList.add('hidden')">Tutup</button>`;
+  $('modal').classList.remove('hidden');
+}
+
+function exportCsv() {
+  const h = ['Tanggal', 'Nama', 'Email', 'Jam Masuk', 'Jam Pulang', 'Status', 'Menit Terlambat', 'Lat Masuk', 'Lng Masuk'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = rows.map(r => [r.work_date, r.profiles?.full_name, r.profiles?.email, fmtTime(r.check_in), fmtTime(r.check_out), r.status, r.late_minutes, r.check_in_lat, r.check_in_lng].map(q).join(','));
+  const blob = new Blob(['\ufeff' + [h.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `absensi_${$('fFrom').value}_${$('fTo').value}.csv`; a.click();
+}
+
+async function loadLeaves() {
+  const { data } = await sb.from('leaves').select('*, profiles(full_name)').order('created_at', { ascending: false });
+  const c = { Pending: 'text-yellow-600', Disetujui: 'text-green-600', Ditolak: 'text-red-600' };
+  $('lv').innerHTML = (data || []).map(x => `<div class="border rounded-lg p-3">
+    <b>${esc(x.profiles?.full_name)}</b> • ${x.type} • ${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}
+    <span class="float-right font-semibold ${c[x.status]}">${x.status}</span>
+    <p class="text-slate-600">${esc(x.reason)}</p>
+    ${x.proof_path ? `<a class="text-blue-600 underline" target="_blank" rel="noopener" href="${pubUrl(x.proof_path)}">Lihat bukti</a>` : ''}
+    ${x.status === 'Pending' ? `<div class="mt-2 flex gap-2"><button onclick="setLeave('${x.id}','Disetujui')" class="bg-green-600 text-white px-3 py-1 rounded">Setujui</button>
+    <button onclick="setLeave('${x.id}','Ditolak')" class="bg-red-600 text-white px-3 py-1 rounded">Tolak</button></div>` : ''}</div>`).join('') || '<p class="text-slate-400">Belum ada pengajuan</p>';
+}
+async function setLeave(id, status) {
+  const { error } = await sb.from('leaves').update({ status }).eq('id', id);
+  if (error) return alert(error.message);
+  loadLeaves(); loadStats();
+}
+
+async function loadCfg() {
+  const { data: s } = await sb.from('office_settings').select('*').single();
+  $('cLat').value = s.office_lat; $('cLng').value = s.office_lng; $('cRad').value = s.radius_m; $('cTol').value = s.late_tolerance_min;
+  $('cIn').value = s.work_start.slice(0, 5); $('cOut').value = s.work_end.slice(0, 5);
+}
+function myLoc() {
+  navigator.geolocation.getCurrentPosition(p => { $('cLat').value = p.coords.latitude; $('cLng').value = p.coords.longitude; },
+    e => alert('Gagal mengambil lokasi: ' + e.message), { enableHighAccuracy: true });
+}
+async function saveCfg() {
+  const { error } = await sb.from('office_settings').update({
+    office_lat: +$('cLat').value, office_lng: +$('cLng').value, radius_m: +$('cRad').value,
+    late_tolerance_min: +$('cTol').value, work_start: $('cIn').value, work_end: $('cOut').value
+  }).eq('id', 1);
+  alert(error ? error.message : 'Pengaturan tersimpan');
+}
+</script>
+</body>
+</html>
