@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root { --p1:#2563eb; --p2:#7c3aed; --shadow:0 10px 30px -12px rgba(30,41,99,.25); }
+body { font-family:'Plus Jakarta Sans',system-ui,sans-serif !important; }
+body.bg-slate-100 { background:linear-gradient(180deg,#dbe4ff 0,#eef2f9 260px,#f1f5f9 100%) !important; }
+
+/* ===== Animasi ===== */
+@keyframes up { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:none } }
+@keyframes float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-8px) } }
+section, .max-w-sm.bg-white { animation:up .55s both; }
+section:nth-child(2) { animation-delay:.08s } section:nth-child(3) { animation-delay:.16s }
+section:nth-child(4) { animation-delay:.24s } section:nth-child(5) { animation-delay:.32s }
+
+/* ===== Kartu ===== */
+section.bg-white { border-radius:1.25rem !important; box-shadow:var(--shadow) !important; border:1px solid rgba(255,255,255,.7); }
+section.bg-white h2 { font-size:1.05rem; font-weight:800; color:#1e293b; }
+main.max-w-md section:nth-child(2) h2::before { content:"📊 "; }
+main.max-w-md section:nth-child(3) h2::before { content:"📝 "; }
+main.max-w-md section:nth-child(4) h2::before { content:"🕘 "; }
+main.max-w-5xl section:nth-child(2) h2::before { content:"🗂️ "; }
+main.max-w-5xl section:nth-child(3) h2::before { content:"📨 "; }
+main.max-w-5xl section:nth-child(4) h2::before { content:"⚙️ "; }
+
+/* ===== Header ===== */
+header.bg-blue-700 { background:linear-gradient(135deg,#2563eb,#7c3aed) !important; padding:1.25rem 1.25rem 1.6rem !important;
+  border-radius:0 0 1.75rem 1.75rem; box-shadow:0 12px 28px -14px rgba(76,29,149,.6); }
+header.bg-blue-700 #nm { font-size:1.25rem; font-weight:800; }
+header.bg-blue-700 p.text-xs::after { content:" 👋"; }
+header.bg-slate-800 { background:linear-gradient(135deg,#0f172a,#334155) !important; box-shadow:0 8px 22px -12px #0f172a; }
+header button { background:rgba(255,255,255,.18) !important; backdrop-filter:blur(6px); border-radius:999px !important; padding:.4rem 1rem !important; font-weight:600; }
+
+/* ===== Kartu jam & absen (user) ===== */
+main.max-w-md { margin-top:-.4rem; }
+main.max-w-md section:first-child { background:linear-gradient(145deg,#1e40af,#6d28d9) !important; color:#fff; position:relative; overflow:hidden; }
+main.max-w-md section:first-child::before { content:"📍"; position:absolute; right:-6px; top:-10px; font-size:6rem; opacity:.12; animation:float 4s ease-in-out infinite; }
+#clk { font-size:2.6rem !important; font-weight:800; letter-spacing:.04em; text-shadow:0 4px 14px rgba(0,0,0,.25); }
+#clk::after { content:"WIB"; display:block; font-size:.7rem; letter-spacing:.3em; opacity:.7; }
+#jarak { display:inline-block; background:#fff; padding:.4rem 1rem; border-radius:999px; font-size:.8rem; box-shadow:0 6px 16px -8px rgba(0,0,0,.4); }
+#todayInfo { color:rgba(255,255,255,.85) !important; font-size:.8rem !important; }
+#bIn { background:linear-gradient(135deg,#22c55e,#15803d) !important; }
+#bOut { background:linear-gradient(135deg,#fb923c,#ea580c) !important; }
+#bIn, #bOut { padding:.9rem !important; box-shadow:0 10px 20px -10px rgba(0,0,0,.5); }
+
+/* ===== Rekap ===== */
+.grid-cols-3 > div { border-radius:1rem !important; box-shadow:inset 0 0 0 1px rgba(0,0,0,.04); transition:transform .2s; }
+.grid-cols-3 > div:hover { transform:translateY(-3px); }
+.grid-cols-3 > div b { font-size:1.8rem !important; font-weight:800; }
+
+/* ===== Daftar log / izin ===== */
+#log > div, #leaves > div, #lv > div { background:#f8fafc; border:1px solid #e2e8f0 !important; border-radius:14px !important; transition:box-shadow .2s, transform .2s; }
+#log > div:hover, #lv > div:hover { box-shadow:0 8px 18px -10px rgba(30,41,99,.35); transform:translateY(-2px); }
+#log img { border-radius:12px !important; box-shadow:0 4px 10px rgba(0,0,0,.2); }
+#log > p.text-slate-400, #lv > p.text-slate-400 { text-align:center; padding:1.5rem; border:2px dashed #cbd5e1; border-radius:14px; }
+#log > p.text-slate-400::before { content:"🗓️"; display:block; font-size:2rem; }
+#lv > p.text-slate-400::before { content:"📭"; display:block; font-size:2rem; }
+
+/* ===== Form ===== */
+input, select, textarea { border-radius:12px !important; border:1.5px solid #e2e8f0 !important; background:#fff; transition:border-color .2s, box-shadow .2s; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:#6366f1 !important; box-shadow:0 0 0 4px rgba(99,102,241,.18); }
+button { transition:transform .15s, filter .15s, box-shadow .15s; font-weight:600; }
+button:not(:disabled):hover { transform:translateY(-1px); filter:brightness(1.08); }
+button:not(:disabled):active { transform:scale(.97); }
+section button.bg-blue-600, #go { background:linear-gradient(135deg,var(--p1),var(--p2)) !important; box-shadow:0 10px 20px -10px rgba(79,70,229,.8); }
+
+/* ===== Halaman login ===== */
+body.items-center { background:radial-gradient(circle at 15% 15%,rgba(56,189,248,.45),transparent 40%),
+  radial-gradient(circle at 85% 85%,rgba(236,72,153,.35),transparent 40%),linear-gradient(135deg,#1e3a8a,#4f46e5 55%,#7c3aed) !important; }
+.max-w-sm.bg-white { border-radius:1.75rem !important; padding:2rem 1.5rem !important; box-shadow:0 30px 60px -20px rgba(15,23,42,.6) !important; position:relative; }
+.max-w-sm h1 { font-size:1.7rem !important; font-weight:800 !important; background:linear-gradient(135deg,#2563eb,#7c3aed); -webkit-background-clip:text; background-clip:text; color:transparent !important; }
+.max-w-sm h1::before { content:"📍"; display:block; font-size:3rem; animation:float 3s ease-in-out infinite; -webkit-text-fill-color:initial; }
+.max-w-sm h1::after { content:"Catat kehadiran mudah dengan GPS & selfie"; display:block; font-size:.78rem; font-weight:500; color:#64748b; -webkit-text-fill-color:#64748b; margin-top:.35rem; }
+
+/* ===== Statistik admin ===== */
+main.max-w-5xl .grid > div[class*="bg-"] { position:relative; overflow:hidden; color:#fff; border-radius:1.1rem !important; box-shadow:var(--shadow); padding:1rem !important; font-weight:600; transition:transform .2s; }
+main.max-w-5xl .grid > div[class*="bg-"]:hover { transform:translateY(-4px); }
+main.max-w-5xl .grid > div[class*="bg-"] b { font-size:2.2rem !important; font-weight:800; }
+main.max-w-5xl .grid > div[class*="bg-"]::after { position:absolute; right:10px; top:6px; font-size:2.4rem; opacity:.3; }
+.bg-green-100 { background:linear-gradient(135deg,#34d399,#059669) !important; } .bg-green-100::after { content:"✅"; }
+.bg-red-100 { background:linear-gradient(135deg,#fb7185,#e11d48) !important; } .bg-red-100::after { content:"⏰"; }
+.bg-blue-100 { background:linear-gradient(135deg,#60a5fa,#2563eb) !important; } .bg-blue-100::after { content:"🌴"; }
+.bg-yellow-100 { background:linear-gradient(135deg,#fbbf24,#d97706) !important; } .bg-yellow-100::after { content:"🕑"; }
+
+/* ===== Tabel admin ===== */
+table thead { background:linear-gradient(135deg,#1e293b,#475569) !important; color:#fff; }
+table thead th:first-child { border-radius:10px 0 0 10px; } table thead th:last-child { border-radius:0 10px 10px 0; }
+table th { padding:.7rem .5rem; font-weight:700; }
+#tb tr:nth-child(even) { background:#f8fafc; } #tb tr:hover { background:#e0e7ff !important; }
+#tb td { padding:.65rem .5rem; }
+#modal > div { border-radius:1.25rem !important; animation:up .3s both; } 
