@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadwal & Dinas</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen pb-10 text-sm">
+<header class="bg-slate-800 text-white p-4 flex justify-between items-center">
+  <b>⏰ Jadwal Jabatan & Penugasan Dinas</b>
+  <button onclick="location.href='admin.html'" class="bg-slate-700 px-3 py-1 rounded">← Dashboard</button>
+</header>
+<main class="p-4 space-y-4 max-w-4xl mx-auto">
+
+<section class="bg-white rounded-2xl shadow p-4">
+  <h2 class="font-bold text-base mb-1">Jam Kerja per Jabatan</h2>
+  <p class="text-xs text-slate-500 mb-3">Berlaku untuk semua karyawan dengan jabatan tersebut. Hari yang tidak dicentang dianggap libur (absen ditolak).</p>
+  <div id="sch" class="space-y-3"></div>
+</section>
+
+<section class="bg-white rounded-2xl shadow p-4 space-y-2">
+  <h2 class="font-bold text-base">Tambah Penugasan Dinas</h2>
+  <label class="block text-xs font-semibold">Karyawan (bisa pilih banyak: Ctrl/Shift atau sentuh beberapa)
+    <select id="dU" multiple size="6" class="w-full border rounded p-2 font-normal"></select></label>
+  <div class="grid sm:grid-cols-2 gap-2">
+    <label class="text-xs font-semibold">Nama lokasi<input id="dN" placeholder="Dinas Bandung" class="w-full border rounded p-2 font-normal"></label>
+    <label class="text-xs font-semibold">Radius (meter)<input id="dR" type="number" value="300" class="w-full border rounded p-2 font-normal"></label>
+    <label class="text-xs font-semibold">Latitude<input id="dLat" type="number" step="any" class="w-full border rounded p-2 font-normal"></label>
+    <label class="text-xs font-semibold">Longitude<input id="dLng" type="number" step="any" class="w-full border rounded p-2 font-normal"></label>
+    <label class="text-xs font-semibold">Tanggal mulai<input id="dS" type="date" class="w-full border rounded p-2 font-normal"></label>
+    <label class="text-xs font-semibold">Tanggal selesai<input id="dE" type="date" class="w-full border rounded p-2 font-normal"></label>
+  </div>
+  <label class="block text-xs font-semibold">Catatan / nomor surat tugas<input id="dC" class="w-full border rounded p-2 font-normal"></label>
+  <div class="flex flex-wrap gap-2">
+    <button onclick="myLoc()" class="border px-3 py-2 rounded">📍 Ambil Lokasi Saya Saat Ini</button>
+    <button onclick="addDinas()" class="bg-blue-600 text-white px-4 py-2 rounded font-semibold ml-auto">Simpan Penugasan</button>
+  </div>
+  <p class="text-xs text-slate-500">Tips: salin koordinat dari Google Maps (klik kanan lokasi → angka pertama = latitude, kedua = longitude).</p>
+</section>
+
+<section class="bg-white rounded-2xl shadow p-4">
+  <h2 class="font-bold text-base mb-2">Daftar Penugasan Dinas</h2>
+  <div class="overflow-x-auto"><table class="w-full text-left">
+    <thead class="bg-slate-100"><tr><th class="p-2">Karyawan</th><th>Lokasi</th><th>Tanggal</th><th>Radius</th><th>Status</th><th></th></tr></thead>
+    <tbody id="dl"></tbody></table></div>
+</section>
+</main>
+
+<script src="js/common.js"></script>
+<script>
+const J = ['Guru', 'Admin', 'Kebersihan'], HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+(async () => {
+  if (!await guard('admin')) return;
+  const { data: u } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name');
+  $('dU').innerHTML = (u || []).map(x => `<option value="${x.id}">${esc(x.full_name)}${x.jabatan ? ' — ' + x.jabatan : ''}</option>`).join('');
+  $('dS').value = $('dE').value = today();
+  loadSch(); loadDinas();
+})();
+
+async function loadSch() {
+  const { data } = await sb.from('job_schedules').select('*');
+  const m = Object.fromEntries((data || []).map(x => [x.jabatan, x]));
+  $('sch').innerHTML = J.map(j => { const x = m[j] || { work_start: '08:00', work_end: '17:00', late_tolerance_min: 0, work_days: [1, 2, 3, 4, 5] };
+    return `<div class="border rounded-xl p-3" data-j="${j}"><b>${j}</b>
+      <div class="grid grid-cols-3 gap-2 mt-2">
+        <label class="text-xs font-semibold">Masuk<input class="s w-full border rounded p-2 font-normal" type="time" value="${x.work_start.slice(0, 5)}"></label>
+        <label class="text-xs font-semibold">Pulang<input class="e w-full border rounded p-2 font-normal" type="time" value="${x.work_end.slice(0, 5)}"></label>
+        <label class="text-xs font-semibold">Toleransi (mnt)<input class="t w-full border rounded p-2 font-normal" type="number" min="0" value="${x.late_tolerance_min}"></label></div>
+      <div class="flex flex-wrap gap-3 mt-2">${HR.map((h, i) => `<label><input type="checkbox" class="d" value="${i + 1}" ${x.work_days.includes(i + 1) ? 'checked' : ''}> ${h}</label>`).join('')}
+        <button onclick="saveSch('${j}')" class="bg-emerald-600 text-white px-4 py-1 rounded font-semibold ml-auto">Simpan</button></div></div>`; }).join('');
+}
+async function saveSch(j) {
+  const b = document.querySelector(`[data-j="${j}"]`);
+  const row = { jabatan: j, work_start: b.querySelector('.s').value, work_end: b.querySelector('.e').value,
+    late_tolerance_min: +b.querySelector('.t').value || 0, work_days: [...b.querySelectorAll('.d:checked')].map(c => +c.value) };
+  if (!row.work_start || !row.work_end || row.work_end <= row.work_start) return alert('Jam pulang harus setelah jam masuk');
+  const { error } = await sb.from('job_schedules').upsert(row);
+  alert(error ? error.message : `Jadwal ${j} tersimpan`);
+}
+
+function myLoc() {
+  navigator.geolocation.getCurrentPosition(p => { $('dLat').value = p.coords.latitude; $('dLng').value = p.coords.longitude; },
+    e => alert('Gagal mengambil lokasi: ' + e.message), { enableHighAccuracy: true });
+}
+async function addDinas() {
+  const ids = [...$('dU').selectedOptions].map(o => o.value), n = $('dN').value.trim();
+  const lat = parseFloat($('dLat').value), lng = parseFloat($('dLng').value), r = +$('dR').value, s = $('dS').value, e = $('dE').value;
+  if (!ids.length || !n || isNaN(lat) || isNaN(lng) || !r || !s || !e) return alert('Lengkapi karyawan, lokasi, koordinat, radius, dan tanggal');
+  if (e < s) return alert('Tanggal selesai harus setelah tanggal mulai');
+  const { error } = await sb.from('dinas_assignments').insert(ids.map(id => ({ user_id: id, name: n, lat, lng, radius_m: r, start_date: s, end_date: e, note: $('dC').value.trim() || null })));
+  if (error) return alert(error.message);
+  $('dN').value = $('dC').value = ''; [...$('dU').options].forEach(o => o.selected = false); loadDinas(); alert('Penugasan tersimpan');
+}
+async function loadDinas() {
+  const { data } = await sb.from('dinas_assignments').select('*,profiles(full_name)').order('start_date', { ascending: false });
+  const t = today();
+  $('dl').innerHTML = (data || []).map(x => { const st = x.end_date < t ? ['Selesai', 'text-slate-400'] : x.start_date > t ? ['Akan datang', 'text-amber-600'] : ['Aktif', 'text-emerald-600'];
+    return `<tr class="border-t"><td class="p-2">${esc(x.profiles?.full_name)}</td><td>${esc(x.name)}${x.note ? `<br><span class="text-xs text-slate-500">${esc(x.note)}</span>` : ''}
+      <a class="text-blue-600 text-xs" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}"> 📍</a></td>
+      <td>${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}</td><td>${x.radius_m} m</td><td class="font-semibold ${st[1]}">${st[0]}</td>
+      <td><button onclick="delDinas('${x.id}')" class="text-rose-600">Hapus</button></td></tr>`; }).join('')
+    || '<tr><td colspan="6" class="p-3 text-slate-400">Belum ada penugasan</td></tr>';
+}
+async function delDinas(id) {
+  if (!confirm('Hapus penugasan ini?')) return;
+  const { error } = await sb.from('dinas_assignments').delete().eq('id', id);
+  if (error) return alert(error.message); loadDinas();
+}
+</script>
+</body>
+</html>

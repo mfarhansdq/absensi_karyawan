@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Absensi</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#e2e8f0}
+.paper{background:#fff;max-width:1150px;margin:16px auto;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.15);color:#000;overflow-x:auto}
+.kop{display:flex;align-items:center;gap:16px;border-bottom:3px double #000;padding-bottom:8px;text-align:center}
+.kop img{height:80px;width:auto}.kop>div{flex:1}
+.rep{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}
+.rep th,.rep td{border:1px solid #000;padding:3px 4px;text-align:center}
+.rep td.l{text-align:left}.rep th{background:#f1f5f9}
+.rep thead{display:table-header-group}.rep tr{break-inside:avoid}
+.sign{margin-top:28px;margin-left:68%;font-size:12px;break-inside:avoid}
+@page{size:A4 landscape;margin:12mm;@bottom-right{content:"Halaman " counter(page);font-size:10px}}
+@media print{body{background:#fff}.paper{box-shadow:none;margin:0;padding:0;max-width:none;overflow:visible}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<div class="noprint max-w-5xl mx-auto p-3 space-y-3">
+  <div class="flex flex-wrap gap-2 items-center bg-white rounded-xl p-3 shadow">
+    <button onclick="history.length>1?history.back():close()" class="border rounded px-3 py-2 text-sm">← Kembali</button>
+    <input id="m" type="month" class="border rounded p-2 text-sm">
+    <select id="u" class="hidden border rounded p-2 text-sm"></select>
+    <button onclick="load()" class="bg-slate-700 text-white rounded px-3 py-2 text-sm">Tampilkan</button>
+    <button onclick="window.print()" class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold ml-auto">🖨️ Cetak / Simpan PDF</button>
+  </div>
+  <details id="adm" class="hidden bg-white rounded-xl p-3 shadow">
+    <summary class="font-bold cursor-pointer">✏️ Edit Kop, Judul & Penandatangan (khusus admin)</summary>
+    <div id="ef" class="grid sm:grid-cols-2 gap-2 mt-3"></div>
+    <div class="mt-3 flex flex-wrap gap-2 items-center text-sm">
+      <label>Logo: <input id="lg" type="file" accept="image/*" class="text-xs"></label>
+      <button onclick="saveCfg()" class="bg-emerald-600 text-white rounded px-4 py-2 font-semibold ml-auto">Simpan Pengaturan</button>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">Perubahan langsung tampil di pratinjau di bawah. Klik Simpan agar tersimpan permanen.</p>
+  </details>
+</div>
+
+<div class="paper">
+  <div class="kop"><img id="kLogo" alt="" style="display:none">
+    <div><b id="k1" class="block text-lg" style="font-family:Georgia,serif"></b><b id="k2" class="block text-lg" style="font-family:Georgia,serif"></b>
+      <b id="k3" class="block text-sm"></b><span id="k4" class="block text-xs"></span></div></div>
+  <p id="ttl" class="text-center font-bold text-lg mt-4"></p>
+  <p id="per" class="text-center text-sm mb-1"></p>
+  <table class="rep"><thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>Jabatan</th><th>Jam Kerja</th><th>Toleransi</th><th>Masuk</th><th>Status M</th><th>Pulang</th><th>Status P</th><th>Durasi</th><th>Ket.</th></tr></thead>
+    <tbody id="tb"></tbody></table>
+  <div class="sign"><p id="sCity"></p><p id="sTitle"></p><div style="height:70px"></div><p id="sName" class="font-bold"></p></div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+const BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const F = [['line1','Baris 1 kop'],['line2','Baris 2 kop'],['line3','Baris 3 kop'],['address','Alamat / telepon'],['title','Judul laporan'],['city','Kota penandatangan'],['signer_title','Jabatan penandatangan'],['signer_name','Nama penandatangan']];
+const mm = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
+const fm = n => String(n / 60 | 0).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + ':00';
+const tt = x => x ? new Date(x).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false }).replace(/\./g, ':') : '-';
+const hms = ms => { const s = Math.floor(ms / 1000); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+const q = new URLSearchParams(location.search);
+let me, S, R = {}, rows = [], isAdmin = false;
+
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.href = 'index.html'; return; }
+  const { data: p } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+  if (!p) { location.href = 'index.html'; return; }
+  me = p; isAdmin = p.role === 'admin';
+  $('m').value = q.get('m') || today().slice(0, 7);
+  if (isAdmin) {
+    $('adm').classList.remove('hidden'); $('u').classList.remove('hidden');
+    const { data } = await sb.from('profiles').select('id,full_name').order('full_name');
+    $('u').innerHTML = '<option value="">Semua pegawai</option>' + (data || []).map(x => `<option value="${x.id}">${esc(x.full_name)}</option>`).join('');
+    $('u').value = q.get('u') || '';
+  }
+  const [s, r] = await Promise.all([sb.from('office_settings').select('*').single(), sb.from('report_settings').select('*').single()]);
+  S = s.data; R = r.data || {};
+  $('ef').innerHTML = F.map(([k, l]) => `<label class="text-xs font-semibold">${l}<input data-k="${k}" value="${esc(R[k] || '')}" class="w-full border rounded p-2 text-sm font-normal"></label>`).join('');
+  $('ef').oninput = e => { R[e.target.dataset.k] = e.target.value; head(); };
+  load();
+})();
+
+function head() {
+  const [y, mo] = $('m').value.split('-').map(Number);
+  $('kLogo').style.display = R.logo_path ? '' : 'none'; if (R.logo_path) $('kLogo').src = pubUrl(R.logo_path);
+  $('k1').textContent = R.line1 || ''; $('k2').textContent = R.line2 || ''; $('k3').textContent = R.line3 || ''; $('k4').textContent = R.address || '';
+  $('ttl').textContent = R.title || ''; $('per').textContent = `Bulan : ${BLN[mo - 1]}, ${y}`;
+  $('sCity').textContent = `${R.city || ''}, ${new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}`;
+  $('sTitle').textContent = R.signer_title || ''; $('sName').textContent = R.signer_name || '';
+}
+
+async function load() {
+  const m = $('m').value, [y, mo] = m.split('-').map(Number), from = m + '-01', to = `${m}-${new Date(y, mo, 0).getDate()}`;
+  let qq = sb.from('attendances').select('*,profiles(full_name,jabatan)').gte('work_date', from).lte('work_date', to).order('work_date').order('check_in');
+  const u = isAdmin ? $('u').value : me.id; if (u) qq = qq.eq('user_id', u);
+  const { data, error } = await qq; if (error) return alert(error.message);
+  rows = data || []; head();
+  $('tb').innerHTML = rows.map((r, i) => {
+    const ws = r.work_start || S.work_start, we = r.work_end || S.work_end, tol = fm(mm(ws) + (r.tolerance_min ?? S.late_tolerance_min ?? 0));
+    const out = r.check_out ? (mm(tt(r.check_out)) < mm(we) ? 'Pulang Cepat' : 'Tepat Waktu') : '-';
+    return `<tr><td>${i + 1}</td><td>${r.work_date}</td><td class="l">${esc(r.profiles?.full_name)}</td><td>${esc(r.profiles?.jabatan || '-')}</td>
+      <td>${ws.slice(0, 5)} - ${we.slice(0, 5)}</td><td>${tol}</td><td>${tt(r.check_in)}</td><td>${r.status}</td>
+      <td>${tt(r.check_out)}</td><td>${out}</td><td>${r.check_out ? hms(new Date(r.check_out) - new Date(r.check_in)) : '-'}</td>
+      <td>${r.late_minutes ? 'Terlambat ' + r.late_minutes + ' mnt' : 'Hadir'}${r.location_name && r.location_name !== 'Kantor' ? ' • Dinas: ' + esc(r.location_name) : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="12" style="padding:14px">Tidak ada data pada periode ini</td></tr>';
+}
+
+async function saveCfg() {
+  try {
+    const f = $('lg').files[0];
+    if (f) {
+      if (f.size > 1024 * 1024) throw new Error('Ukuran logo maksimal 1 MB');
+      const p = `${me.id}/logo_${Date.now()}.png`;
+      const up = await sb.storage.from('attendance').upload(p, f, { contentType: f.type });
+      if (up.error) throw up.error; R.logo_path = p;
+    }
+    const { id, ...body } = R;
+    const { error } = await sb.from('report_settings').update(body).eq('id', 1); if (error) throw error;
+    head(); alert('Pengaturan laporan tersimpan');
+  } catch (e) { alert('Gagal menyimpan: ' + e.message); }
+}
+</script>
+</body>
+</html>
