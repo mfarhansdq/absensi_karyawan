@@ -60,6 +60,10 @@ input:focus,select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px 
     <div><span class="lbl">Nama lokasi</span><input id="dN" placeholder="Contoh: Dinas Bandung"></div>
     <div><span class="lbl">Tempel koordinat dari Google Maps</span><input id="dPaste" placeholder="-6.2088, 106.8456" oninput="pasteCoord()">
       <p class="text-xs text-slate-500 mt-1">Di Google Maps: tekan lama di lokasi, lalu salin angka yang muncul. Latitude dan longitude terisi otomatis.</p></div>
+    <button onclick="openGmaps()" class="btn w-full bg-blue-50 text-blue-700">🔎 Cari di Google Maps (tab baru)</button>
+    <div id="mapBox" class="hidden space-y-2"><input id="gSearch" placeholder="🔎 Cari alamat atau nama tempat..."><div id="gmap" class="h-64 rounded-xl border"></div>
+      <p class="text-xs text-slate-500">Ketuk peta atau geser pin untuk menentukan titik. Lingkaran biru = jangkauan absen (sesuai radius).</p></div>
+    <iframe id="prev" class="hidden w-full h-44 rounded-xl border" loading="lazy" title="Pratinjau lokasi"></iframe>
     <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Latitude</span><input id="dLat" type="number" step="any"></div><div><span class="lbl">Longitude</span><input id="dLng" type="number" step="any"></div></div>
     <button onclick="myLoc()" class="btn w-full border-2 border-slate-200">📍 Ambil Lokasi Saya Saat Ini</button>
     <div><span class="lbl">Radius absen (meter)</span><input id="dR" type="number" value="300">
@@ -93,7 +97,7 @@ const sum = x => { const d = x.work_days; const t = d.length === 5 && d.every((v
   $('dS').value = $('dE').value = today();
   await loadSch();
   const { data } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name'); U = data || [];
-  renderU(); loadDinas();
+  renderU(); loadDinas(); initMapUI();
 })();
 
 /* ===== Jabatan & jadwal ===== */
@@ -150,8 +154,43 @@ function renderU() {
 }
 function togU(id) { sel.has(id) ? sel.delete(id) : sel.add(id); $('selCnt').textContent = sel.size + ' dipilih'; }
 function selAll(on) { const k = $('uQ').value.toLowerCase(); U.filter(x => x.full_name.toLowerCase().includes(k) && (!jf || x.jabatan === jf)).forEach(x => on ? sel.add(x.id) : sel.delete(x.id)); if (!on && !k && !jf) sel.clear(); renderU(); }
-function pasteCoord() { const m = $('dPaste').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (m) { $('dLat').value = m[1]; $('dLng').value = m[2]; } }
-function myLoc() { toast('Mengambil lokasi...'); navigator.geolocation.getCurrentPosition(p => { $('dLat').value = p.coords.latitude; $('dLng').value = p.coords.longitude; toast('Lokasi diambil'); }, e => toast('Gagal mengambil lokasi: ' + e.message, false), { enableHighAccuracy: true }); }
+const GMAPS_KEY = ''; // OPSIONAL: isi API key Google Maps agar peta interaktif muncul
+let gm = null, gmk = null, gci = null;
+function parseCoord(t) {
+  const rx = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/, /(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/];
+  for (const x of rx) { const m = t.match(x); if (m) return [+m[1], +m[2]]; } return null;
+}
+function setPt(lat, lng, fromMap) { $('dLat').value = +(+lat).toFixed(6); $('dLng').value = +(+lng).toFixed(6); syncMap(fromMap); }
+function syncMap(fromMap) {
+  const lat = parseFloat($('dLat').value), lng = parseFloat($('dLng').value), ok = !isNaN(lat) && !isNaN(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  if (gm) { if (ok) { const p = { lat, lng }; gmk.setPosition(p); gci.setCenter(p); gci.setRadius(+$('dR').value || 300); if (!fromMap) gm.panTo(p); } }
+  else { const f = $('prev'); f.classList.toggle('hidden', !ok); if (ok) f.src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`; }
+}
+function pasteCoord() {
+  const c = parseCoord($('dPaste').value);
+  if (c) setPt(c[0], c[1]); else if (/goo\.gl|maps\.app/.test($('dPaste').value)) toast('Link pendek tidak bisa dibaca. Buka linknya lebih dulu, lalu salin alamat lengkap atau koordinatnya', false);
+}
+function openGmaps() { window.open('https://www.google.com/maps/search/' + encodeURIComponent($('dN').value.trim() || 'lokasi dinas'), '_blank', 'noopener'); toast('Cari lokasi, tekan lama pin, salin koordinat/link-nya, lalu tempel di kolom di bawah'); }
+function myLoc() { toast('Mengambil lokasi...'); navigator.geolocation.getCurrentPosition(p => { setPt(p.coords.latitude, p.coords.longitude); toast('Lokasi diambil'); }, e => toast('Gagal mengambil lokasi: ' + e.message, false), { enableHighAccuracy: true }); }
+function initMapUI() {
+  ['dLat', 'dLng', 'dR'].forEach(i => $(i).addEventListener('input', () => syncMap()));
+  if (!GMAPS_KEY) return;
+  window.gm_authFailure = () => { gm = null; $('mapBox').classList.add('hidden'); toast('API key Google Maps tidak valid atau belum aktif', false); };
+  window.initMap = () => {
+    $('mapBox').classList.remove('hidden'); $('prev').classList.add('hidden');
+    const c = { lat: -6.2, lng: 106.816 };
+    gm = new google.maps.Map($('gmap'), { center: c, zoom: 12, streetViewControl: false, mapTypeControl: false });
+    gmk = new google.maps.Marker({ position: c, map: gm, draggable: true });
+    gci = new google.maps.Circle({ map: gm, center: c, radius: 300, strokeColor: '#4f46e5', fillColor: '#4f46e5', fillOpacity: .15 });
+    gm.addListener('click', e => setPt(e.latLng.lat(), e.latLng.lng(), true));
+    gmk.addListener('dragend', e => setPt(e.latLng.lat(), e.latLng.lng(), true));
+    const ac = new google.maps.places.Autocomplete($('gSearch')); ac.bindTo('bounds', gm);
+    ac.addListener('place_changed', () => { const p = ac.getPlace(); if (!p.geometry) return; const l = p.geometry.location; if (!$('dN').value) $('dN').value = p.name || ''; setPt(l.lat(), l.lng()); gm.setZoom(16); });
+    syncMap();
+  };
+  const sc = document.createElement('script'); sc.async = true;
+  sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GMAPS_KEY)}&libraries=places&callback=initMap`; document.head.appendChild(sc);
+}
 function dur(n) { const d = new Date($('dS').value + 'T12:00:00'); d.setDate(d.getDate() + n - 1); $('dE').value = d.toLocaleDateString('sv'); }
 async function addDinas() {
   const ids = [...sel], n = $('dN').value.trim(), lat = parseFloat($('dLat').value), lng = parseFloat($('dLng').value), r = +$('dR').value, s = $('dS').value, e = $('dE').value;
