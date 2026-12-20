@@ -8,10 +8,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <style>
-.tab{display:none}.tab.on{display:block}
-.card{background:#fff;border-radius:1.5rem;box-shadow:0 10px 30px -12px rgba(30,41,99,.25);padding:1.1rem}
-.nav button{flex:1;padding:.6rem 0;font-size:.7rem;color:#94a3b8}.nav button.on{color:#2563eb}
-.lb{font-size:.75rem;color:#64748b;font-weight:600;display:block}
+  .tab{display:none}.tab.on{display:block}
+  .card{background:#fff;border-radius:1.5rem;box-shadow:0 10px 30px -12px rgba(30,41,99,.25);padding:1.1rem}
+  .nav button{flex:1;padding:.6rem 0;font-size:.7rem;color:#94a3b8}.nav button.on{color:#2563eb}
+  .lb{font-size:.75rem;color:#64748b;font-weight:600;display:block}
+  
+  #chips::-webkit-scrollbar{display:none}
+  #printHead{display:none}
+  @media print{
+    body{background:#fff!important;padding:0!important}
+    body>div:first-child,.nav,#t-home,#t-leave,#t-prof,#chips,#kBtns{display:none!important}
+    #t-log{display:block!important}
+    main{margin-top:0!important;max-width:none!important;padding:0!important}
+    #printHead{display:block;margin-bottom:12px}
+    .card{box-shadow:none!important;border:1px solid #e2e8f0}
+  }
 </style>
 </head>
 <body class="bg-slate-100 min-h-screen pb-24">
@@ -51,7 +62,23 @@
   </div>
 </div>
 
-<div id="t-log" class="tab"><div class="card"><h2 class="font-bold mb-2">🕘 Log Absensi Bulan Ini</h2><div id="log" class="space-y-2 text-sm"></div></div></div>
+<div id="t-log" class="tab space-y-4">
+  <div id="printHead"><b id="phNama"></b><br><span id="phPeriode"></span></div>
+  <h2 class="font-extrabold text-xl px-1">Kehadiran</h2>
+  <div id="chips" class="flex gap-2 overflow-x-auto pb-1"></div>
+  <div class="grid grid-cols-4 gap-2 text-center">
+    <div class="card !p-3"><b id="kH" class="text-xl text-emerald-500 block">0</b><span class="text-xs text-slate-500">Hadir</span></div>
+    <div class="card !p-3"><b id="kI" class="text-xl text-amber-500 block">0</b><span class="text-xs text-slate-500">Izin</span></div>
+    <div class="card !p-3"><b id="kC" class="text-xl text-violet-500 block">0</b><span class="text-xs text-slate-500">Cuti</span></div>
+    <div class="card !p-3"><b id="kT" class="text-xl text-orange-500 block">0</b><span class="text-xs text-slate-500">Total Absen</span></div>
+  </div>
+  <div id="kBtns" class="grid grid-cols-2 gap-3">
+    <button onclick="cetak(true)" class="card !py-2 font-semibold text-rose-600">📄 PDF</button>
+    <button onclick="cetak(false)" class="card !py-2 font-semibold text-blue-600">🖨️ Cetak</button>
+  </div>
+  <div id="kList" class="space-y-3"></div>
+  <div id="log" class="hidden"></div>
+</div>
 
 <div id="t-leave" class="tab"><div class="card space-y-2">
   <h2 class="font-bold">📝 Ajukan Izin / Cuti</h2>
@@ -86,7 +113,7 @@
 
 <nav class="nav fixed bottom-0 inset-x-0 bg-white border-t flex z-30">
   <button data-t="home" class="on" onclick="show('home')">🏠<br>Beranda</button>
-  <button data-t="log" onclick="show('log')">🕘<br>Riwayat</button>
+  <button data-t="log" onclick="show('log')">🗓️<br>Kehadiran</button>
   <button data-t="leave" onclick="show('leave')">📝<br>Izin</button>
   <button data-t="prof" onclick="show('prof')">👤<br>Profil</button>
 </nav>
@@ -97,7 +124,7 @@ let me, S, pos, todayRow = null, inRange = false;
 const show = t => {
   document.querySelectorAll('.tab').forEach(e => e.classList.toggle('on', e.id === 't-' + t));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  scrollTo(0, 0);
+  scrollTo(0, 0); if (t === 'log') loadLog();
 };
 const mm = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
 
@@ -235,6 +262,52 @@ async function submitLeave() {
     $('lR').value = ''; $('lF').value = ''; say('✅ Pengajuan terkirim, menunggu persetujuan admin', true); load();
   } catch (err) { say('❌ ' + (err.message || 'Terjadi kesalahan')); }
   finally { btn.disabled = false; btn.textContent = 'Kirim Pengajuan'; }
+}
+  const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+let kYear = +today().slice(0, 4), kMon = +today().slice(5, 7);
+const tm = x => x ? fmtTime(x).replace('.', ':') : '--:--';
+const pickMonth = m => { kMon = m; loadLog(); };
+
+function renderChips() {
+  $('chips').innerHTML = BLN.map((b, i) => `<button data-m="${i + 1}" onclick="pickMonth(${i + 1})"
+    class="shrink-0 px-5 py-2 rounded-full text-sm font-semibold shadow-sm ${i + 1 === kMon ? 'bg-blue-600 text-white' : 'bg-white text-slate-700'}">${b}</button>`).join('');
+  $('chips').querySelector(`[data-m="${kMon}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+async function loadLog() {
+  renderChips();
+  const ym = `${kYear}-${String(kMon).padStart(2, '0')}`, from = ym + '-01', to = `${ym}-${new Date(kYear, kMon, 0).getDate()}`;
+  $('kList').innerHTML = '<p class="text-center text-slate-400 py-6">Memuat...</p>';
+  const [a, l] = await Promise.all([
+    sb.from('attendances').select('*').eq('user_id', me.id).gte('work_date', from).lte('work_date', to).order('work_date', { ascending: false }),
+    sb.from('leaves').select('*').eq('user_id', me.id).eq('status', 'Disetujui').lte('start_date', to).gte('end_date', from)
+  ]);
+  if (a.error) { $('kList').innerHTML = '<p class="text-center text-rose-600 py-6">Gagal memuat: ' + esc(a.error.message) + '</p>'; return; }
+  const rows = a.data || [], lv = l.data || [];
+  const cnt = tp => lv.filter(x => x.type === tp).reduce((s, x) => {
+    const st = new Date(Math.max(new Date(x.start_date + 'T00:00:00'), new Date(from + 'T00:00:00')));
+    const en = new Date(Math.min(new Date(x.end_date + 'T00:00:00'), new Date(to + 'T00:00:00')));
+    return s + (en >= st ? Math.round((en - st) / 864e5) + 1 : 0); }, 0);
+  const iz = cnt('Izin'), cu = cnt('Cuti');
+  $('kH').textContent = rows.length; $('kI').textContent = iz; $('kC').textContent = cu; $('kT').textContent = rows.length + iz + cu;
+  $('phNama').textContent = me.full_name + (me.jabatan ? ` (${me.jabatan})` : '');
+  $('phPeriode').textContent = `Kehadiran ${BLN[kMon - 1]} ${kYear}`;
+  $('kList').innerHTML = rows.map(r => {
+    const d = new Date(r.work_date + 'T00:00:00'), late = r.status === 'Terlambat';
+    return `<div class="card flex items-center gap-3 !p-3">
+      <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 text-center flex flex-col justify-center shrink-0"><b class="text-xl leading-none">${d.getDate()}</b><span class="text-[11px] mt-1">${BLN[d.getMonth()].toUpperCase()}</span></div>
+      <div class="flex-1 min-w-0"><p class="font-bold">${d.toLocaleDateString('id-ID', { weekday: 'long' })}</p>
+        <p class="text-sm font-mono text-slate-600">${tm(r.check_in)} → ${tm(r.check_out)}
+        ${r.check_in_photo ? `<a href="${pubUrl(r.check_in_photo)}" target="_blank" rel="noopener" class="ml-1">📷</a>` : ''}</p>
+        <p class="text-xs ${late ? 'text-rose-500 font-semibold' : 'text-slate-400'}">${late ? 'Terlambat ' + r.late_minutes + ' menit' : 'Tepat Waktu'}</p></div>
+      <span class="text-xs font-semibold px-3 py-2 rounded-full ${late ? 'bg-rose-100 text-rose-600' : 'bg-cyan-100 text-cyan-700'}">✔ ${late ? 'Terlambat' : 'Hadir'}</span></div>`;
+  }).join('') || '<div class="card text-center text-slate-400 py-8"><div class="text-3xl">🗓️</div>Belum ada data bulan ini</div>';
+}
+
+function cetak(pdf) {
+  const old = document.title;
+  if (pdf) document.title = `Kehadiran_${(me.full_name || '').replace(/\s+/g, '_')}_${kYear}-${String(kMon).padStart(2, '0')}`;
+  window.print(); document.title = old;
 }
 </script>
 </body>
