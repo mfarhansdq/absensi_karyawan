@@ -81,28 +81,27 @@ Supabase ── Auth (email/password)
 ├── css/style.css     # Tema tambahan
 └── supabase/         # Skrip SQL (skema + migrasi)
 ```
-
-## 🚀 Menjalankan Sendiri
-
-1. **Buat project Supabase**, lalu jalankan skrip di folder `supabase/` pada SQL Editor **secara berurutan**:
-   `schema.sql` → `migrasi_profil.sql` → `migrasi_laporan.sql` → `migrasi_jadwal_dinas.sql` → `migrasi_jabatan.sql` → `migrasi_libur.sql`
-2. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di bagian atas `js/common.js` (**jangan** pernah memakai kunci `service_role`).
-3. Daftar akun lewat aplikasi, lalu jadikan admin:
-   ```sql
-   update public.profiles set role = 'admin' where email = 'email-anda@contoh.com';
-   ```
-4. Unggah ke repository GitHub, aktifkan **Settings → Pages → Deploy from branch**, dan isi **Site URL** di Supabase (Authentication → URL Configuration).
-5. *(Opsional)* Isi `GMAPS_KEY` di `jadwal.html` untuk peta interaktif pada penugasan dinas.
-
-> Kamera dan GPS hanya berfungsi lewat **HTTPS** (otomatis pada GitHub Pages).
-
 ## 🖼️ Tangkapan Layar
-<!-- Tambahkan gambar di folder docs/screenshots lalu hapus tanda komentar -->
-<!--
-| Beranda Karyawan | Kehadiran | Dashboard Admin | Laporan Cetak |
-|---|---|---|---|
-| ![](docs/screenshots/beranda.png) | ![](docs/screenshots/kehadiran.png) | ![](docs/screenshots/admin.png) | ![](docs/screenshots/laporan.png) |
--->
+
+### Login & Registrasi
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/d76043e8-005c-4dd2-9cec-f15e08d7c3b8" width="180" alt="Login dan registrasi (1)">
+  <img src="https://github.com/user-attachments/assets/ec42c98b-dc89-4dd5-8d3e-185ab41a5195" width="180" alt="Login dan registrasi (2)">
+</p>
+
+### Menu Admin
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/77e8c80a-66bb-425c-884c-077455bc12d8" width="180" alt="Menu admin (1)">
+  <img src="https://github.com/user-attachments/assets/012a5f65-dee3-4418-9be6-bbfd95524c7f" width="180" alt="Menu admin (2)">
+  <img src="https://github.com/user-attachments/assets/3dd08ec9-6923-44af-b2f1-77d619718406" width="180" alt="Menu admin (3)">
+</p>
+
+### Menu Karyawan
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/da172d5b-afd0-4a02-a665-78dcb282c60e" width="180" alt="Menu karyawan (1)">
+  <img src="https://github.com/user-attachments/assets/7a9c17b6-591f-404d-a722-1ace4f5ff770" width="180" alt="Menu karyawan (2)">
+  <img src="https://github.com/user-attachments/assets/228dcd6a-60c6-4b8e-9d03-990bcbba290f" width="180" alt="Menu karyawan (3)">
+</p>
 
 ## 🗺️ Pengembangan Selanjutnya
 - Notifikasi push / WhatsApp / email saat penugasan dinas atau persetujuan izin.
@@ -110,6 +109,3 @@ Supabase ── Auth (email/password)
 - Bucket foto privat dengan signed URL.
 - Ekspor laporan ke `.xlsx` dan grafik statistik kehadiran.
 - Impor daftar libur nasional sekaligus.
-
-## 📄 Lisensi
-Dibuat untuk keperluan pembelajaran dan portofolio. Silakan sesuaikan lisensi sesuai kebutuhan Anda.
