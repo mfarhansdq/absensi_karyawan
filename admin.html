@@ -27,6 +27,7 @@
       <input id="fQ" placeholder="Cari nama..." class="border rounded p-2 flex-1 min-w-32">
       <button onclick="loadAtt()" class="bg-blue-600 text-white px-4 rounded">Filter</button>
       <button onclick="exportCsv()" class="bg-green-600 text-white px-4 rounded">Export CSV</button>
+      <button onclick="window.open('laporan.html?m='+($('fFrom').value||today()).slice(0,7),'_blank')" class="bg-indigo-600 text-white px-4 rounded">Laporan Cetak</button>
     </div>
     <div class="overflow-x-auto"><table class="w-full text-sm text-left">
       <thead class="bg-slate-100"><tr><th class="p-2">Tanggal</th><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
