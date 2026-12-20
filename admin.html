@@ -154,8 +154,9 @@ async function saveCfg() {
   }).eq('id', 1);
   alert(error ? error.message : 'Pengaturan tersimpan');
 }
-let emps = [];
+let emps = [], POS = [];
 async function loadEmp() {
+  const { data: ps } = await sb.from('positions').select('name').order('name'); POS = (ps || []).map(x => x.name);
   const { data } = await sb.from('profiles').select('*').order('full_name');
   emps = data || [];
   $('empTb').innerHTML = emps.map((p, i) => `<tr class="border-t"><td class="p-2">${esc(p.full_name)}${p.role === 'admin' ? ' 🛡️' : ''}</td>
@@ -168,7 +169,7 @@ function editEmp(i) {
     <p class="text-xs text-slate-500 mb-2">Email: ${esc(p.email)} (diubah oleh pemilik akun)</p>
     ${f('eN', 'Nama Lengkap', p.full_name)}${f('eNo', 'Nomor Pegawai', p.employee_no)}
     <label class="block mb-2"><span class="text-xs font-semibold text-slate-500">Jabatan</span><select id="eJ" class="w-full border rounded p-2">
-      ${['', 'Guru', 'Admin', 'Kebersihan'].map(j => `<option ${p.jabatan === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+      ${['', ...POS].map(j => `<option ${p.jabatan === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
     ${f('eP', 'Nomor HP', p.phone, 'tel')}${f('eA', 'Alamat', p.address)}${f('eB', 'Tempat Lahir', p.birth_place)}${f('eD', 'Tanggal Lahir', p.birth_date, 'date')}
     <label class="block mb-3"><span class="text-xs font-semibold text-slate-500">Jenis Kelamin</span><select id="eG" class="w-full border rounded p-2">
       ${['', 'Laki-laki', 'Perempuan'].map(j => `<option ${p.gender === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
