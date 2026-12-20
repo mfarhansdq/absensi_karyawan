@@ -51,6 +51,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-sh
       <button id="bOut" disabled onclick="act('out')" class="btn text-white bg-gradient-to-br from-orange-400 to-orange-600 shadow-lg shadow-orange-500/30">Absen Pulang</button>
     </div>
   </div>
+  <div id="dinasCard" class="hidden card space-y-2"></div>
   <div id="pendBar" class="hidden card !p-3 bg-amber-50 border border-amber-200 flex items-center gap-3 text-sm"><span class="text-xl">⏳</span><span id="pendTxt" class="flex-1"></span><button onclick="show('leave')" class="text-amber-700 font-bold">Lihat</button></div>
   <div class="card">
     <div class="flex justify-between items-center"><div><p class="sec !mb-0">Jam Kerja Hari Ini</p><p id="hari" class="font-extrabold text-lg"></p><p id="jam" class="text-sm text-slate-500"></p></div>
@@ -136,7 +137,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-sh
 
 <script src="js/common.js"></script>
 <script>
-let me, S, SCH, LOCS = [], DN = [], pos, gpsErr = null, watchId = null, todayRow = null, inRange = false, isWork = true, busy = false, best = null;
+let me, S, SCH, LOCS = [], DN = [], DNALL = [], pos, gpsErr = null, watchId = null, todayRow = null, inRange = false, isWork = true, busy = false, best = null;
 let lType = 'Izin', pend = 0, AT = [], dirty = false, avFile = null;
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 let kYear = +today().slice(0, 4), kMon = +today().slice(5, 7);
@@ -159,14 +160,15 @@ const goAbsen = () => { show('home'); setTimeout(() => $('absenBtns').scrollInto
   const [s, j, d] = await Promise.all([
     sb.from('office_settings').select('*').single(),
     me.jabatan ? sb.from('job_schedules').select('*').eq('jabatan', me.jabatan).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from('dinas_assignments').select('*').eq('user_id', me.id).lte('start_date', t).gte('end_date', t)]);
+    sb.from('dinas_assignments').select('*').eq('user_id', me.id).gte('end_date', t).order('start_date')]);
   S = s.data; const J = j.data;
   SCH = { start: (J?.work_start || S.work_start).slice(0, 5), end: (J?.work_end || S.work_end).slice(0, 5), tol: J?.late_tolerance_min ?? S.late_tolerance_min, days: J?.work_days || [1, 2, 3, 4, 5, 6] };
-  DN = d.data || [];
+  DNALL = d.data || []; DN = DNALL.filter(x => x.start_date <= t);
   LOCS = [{ name: 'Kantor', lat: S.office_lat, lng: S.office_lng, r: S.radius_m }, ...DN.map(x => ({ name: x.name, lat: x.lat, lng: x.lng, r: x.radius_m }))];
   const dow = new Date(t + 'T12:00:00').getDay() || 7; isWork = SCH.days.includes(dow);
   $('jam').textContent = isWork ? `${SCH.start} – ${SCH.end}` : 'Libur'; $('jS').textContent = isWork ? SCH.start : '--:--'; $('jE').textContent = isWork ? SCH.end : '--:--';
   $('dinasInfo').textContent = DN.length ? '📌 Dinas aktif: ' + DN.map(x => x.name).join(', ') : '';
+  renderDinas();
   startGps(); load();
 })();
 setInterval(tick, 1000); tick();
@@ -192,6 +194,21 @@ function paint() {
   const jb = me.jabatan || 'Jabatan belum diatur'; $('jb').textContent = jb; $('jb2').textContent = jb;
   const h = me.avatar_path ? `<img src="${pubUrl(me.avatar_path)}" class="w-full h-full object-cover">` : esc((me.full_name || '?')[0].toUpperCase());
   $('av').innerHTML = h; $('av2').innerHTML = h;
+}
+
+function renderDinas() {
+  const t = today(), box = $('dinasCard'); box.classList.toggle('hidden', !DNALL.length); if (!DNALL.length) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('seenDinas_' + me.id) || '[]'); } catch (e) {}
+  const fresh = DNALL.filter(x => !seen.includes(x.id));
+  box.innerHTML = '<p class="sec !mb-0">📌 Penugasan Dinas</p>' + DNALL.map(x => { const act = x.start_date <= t, n = !seen.includes(x.id);
+    return `<div class="rounded-xl border ${act ? 'border-indigo-200 bg-indigo-50' : 'border-slate-200 bg-slate-50'} p-3 space-y-1">
+      <div class="flex justify-between items-start gap-2"><b>${esc(x.name)}</b><span class="flex gap-1">${n ? '<span class="pill bg-rose-500 text-white">Baru</span>' : ''}<span class="pill ${act ? 'bg-indigo-600 text-white' : 'bg-amber-100 text-amber-700'}">${act ? 'Berlangsung' : 'Akan datang'}</span></span></div>
+      <p class="text-xs text-slate-600">${fmtDate(x.start_date)} – ${fmtDate(x.end_date)} • absen dalam radius ${x.radius_m} m</p>
+      ${x.note ? `<p class="text-xs text-slate-500">${esc(x.note)}</p>` : ''}
+      <a class="text-xs text-blue-600 underline" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">📍 Lihat lokasi di Google Maps</a>
+      ${act ? '' : '<p class="text-[11px] text-slate-400">Absen di lokasi ini baru bisa dilakukan mulai tanggal mulai.</p>'}</div>`; }).join('');
+  if (fresh.length) { toast('📌 Anda mendapat penugasan dinas: ' + fresh.map(x => x.name).join(', '));
+    try { localStorage.setItem('seenDinas_' + me.id, JSON.stringify([...new Set([...seen, ...fresh.map(x => x.id)])])); } catch (e) {} }
 }
 
 /* ===== Absen ===== */
