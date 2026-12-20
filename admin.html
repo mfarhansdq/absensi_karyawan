@@ -9,8 +9,12 @@
 <link rel="stylesheet" href="css/style.css"> 
 </head>
 <body class="bg-slate-100 min-h-screen pb-10">
-<header class="bg-slate-800 text-white p-4 flex justify-between items-center">
-  <b>🛠 Admin Absensi</b><button onclick="location.href='jadwal.html'" class="text-sm bg-indigo-600 px-3 py-1 rounded ml-2">⏰ Jadwal & Dinas</button>
+<header class="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+  <b>🛠 Admin Absensi</b>
+  <div class="flex items-center gap-2">
+    <button onclick="location.href='jadwal.html'" class="text-sm bg-indigo-600 px-3 py-1 rounded">⏰ Jadwal & Dinas</button>
+    <button onclick="logout()" class="text-sm bg-rose-600 px-3 py-1 rounded font-semibold">Keluar</button>
+  </div>
 </header>
 <main class="p-4 space-y-4 max-w-5xl mx-auto">
   <section class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
