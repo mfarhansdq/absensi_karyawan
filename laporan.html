@@ -4,11 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laporan Absensi</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-body{font-family:Arial,Helvetica,sans-serif;background:#e2e8f0}
-.paper{background:#fff;max-width:1150px;margin:16px auto;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.15);color:#000;overflow-x:auto}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#eef2f9}
+.card{background:#fff;border-radius:1.25rem;box-shadow:0 8px 24px -14px rgba(30,41,99,.35);padding:1rem}
+.lbl{font-size:.72rem;font-weight:600;color:#64748b;display:block;margin-bottom:2px}
+.ui input,.ui select{border:1.5px solid #e2e8f0;border-radius:.75rem;padding:.6rem .75rem;width:100%;background:#fff;font-size:.9rem}
+.ui input:focus,.ui select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.btn{border-radius:.75rem;padding:.6rem 1rem;font-weight:700;font-size:.85rem;transition:transform .15s}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.5}
+.help{background:#eef2ff;color:#4338ca;border-radius:.75rem;padding:.6rem .75rem;font-size:.78rem}
+.grp{font-size:.78rem;font-weight:800;color:#4f46e5;text-transform:uppercase;letter-spacing:.04em;margin:.9rem 0 .4rem}
+/* kertas laporan */
+.wrap{overflow-x:auto;padding-bottom:6px}
+.paper{background:#fff;min-width:980px;max-width:1150px;margin:0 auto;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.15);color:#000;font-family:Arial,Helvetica,sans-serif}
 .kop{display:flex;align-items:center;gap:16px;border-bottom:3px double #000;padding-bottom:8px;text-align:center}
 .kop img{height:80px;width:auto}.kop>div{flex:1}
 .rep{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}
@@ -17,29 +27,40 @@ body{font-family:Arial,Helvetica,sans-serif;background:#e2e8f0}
 .rep thead{display:table-header-group}.rep tr{break-inside:avoid}
 .sign{margin-top:28px;margin-left:68%;font-size:12px;break-inside:avoid}
 @page{size:A4 landscape;margin:12mm;@bottom-right{content:"Halaman " counter(page);font-size:10px}}
-@media print{body{background:#fff}.paper{box-shadow:none;margin:0;padding:0;max-width:none;overflow:visible}.noprint{display:none!important}}
+@media print{body{background:#fff}.wrap{overflow:visible}.paper{box-shadow:none;margin:0;padding:0;max-width:none;min-width:0}.noprint{display:none!important}}
 </style>
 </head>
 <body>
-<div class="noprint max-w-5xl mx-auto p-3 space-y-3">
-  <div class="flex flex-wrap gap-2 items-center bg-white rounded-xl p-3 shadow">
-    <button onclick="history.length>1?history.back():close()" class="border rounded px-3 py-2 text-sm">← Kembali</button>
-    <input id="m" type="month" class="border rounded p-2 text-sm">
-    <select id="u" class="hidden border rounded p-2 text-sm"></select>
-    <button onclick="load()" class="bg-slate-700 text-white rounded px-3 py-2 text-sm">Tampilkan</button>
-    <button onclick="window.print()" class="bg-blue-600 text-white rounded px-4 py-2 text-sm font-semibold ml-auto">🖨️ Cetak / Simpan PDF</button>
+<div class="noprint">
+<header class="sticky top-0 z-30 bg-gradient-to-br from-slate-900 to-indigo-900 text-white px-4 py-3 flex items-center gap-3">
+  <button onclick="back()" class="btn bg-white/15 !py-2">←</button>
+  <div class="flex-1 min-w-0"><b class="block text-base">Laporan Absensi</b><span id="sub" class="text-xs opacity-70 block truncate"></span></div>
+  <button onclick="window.print()" class="btn bg-white text-indigo-700 !py-2">🖨️ Cetak / PDF</button>
+</header>
+<div class="ui max-w-4xl mx-auto p-3 space-y-3">
+  <div class="card space-y-3">
+    <h2 class="font-bold">1. Pilih Periode</h2>
+    <div class="flex gap-2 items-center"><button onclick="shift(-1)" class="btn bg-slate-100 shrink-0">◀</button><input id="m" type="month" onchange="load()"><button onclick="shift(1)" class="btn bg-slate-100 shrink-0">▶</button></div>
+    <div id="uWrap" class="hidden"><span class="lbl">Pegawai</span><select id="u" onchange="load()"></select></div>
+    <p id="info" class="text-xs text-slate-500"></p>
   </div>
-  <details id="adm" class="hidden bg-white rounded-xl p-3 shadow">
-    <summary class="font-bold cursor-pointer">✏️ Edit Kop, Judul & Penandatangan (khusus admin)</summary>
-    <div id="ef" class="grid sm:grid-cols-2 gap-2 mt-3"></div>
-    <div class="mt-3 flex flex-wrap gap-2 items-center text-sm">
-      <label>Logo: <input id="lg" type="file" accept="image/*" class="text-xs"></label>
-      <button onclick="saveCfg()" class="bg-emerald-600 text-white rounded px-4 py-2 font-semibold ml-auto">Simpan Pengaturan</button>
-    </div>
-    <p class="text-xs text-slate-500 mt-2">Perubahan langsung tampil di pratinjau di bawah. Klik Simpan agar tersimpan permanen.</p>
+
+  <details id="adm" class="hidden card">
+    <summary class="font-bold cursor-pointer flex items-center justify-between gap-2"><span>2. ✏️ Ubah Kop Surat & Penandatangan</span><span id="dirty" class="hidden text-xs bg-amber-100 text-amber-700 rounded-full px-2 py-1">Belum disimpan</span></summary>
+    <div class="help mt-3">Perubahan langsung terlihat di pratinjau kertas di bawah. Klik <b>Simpan</b> agar berlaku untuk semua pencetakan berikutnya.</div>
+    <p class="grp">Kop surat</p>
+    <div id="g1" class="space-y-2"></div>
+    <div class="mt-2 flex items-center gap-3"><img id="lgPrev" class="h-14 rounded border hidden" alt=""><div class="flex-1"><span class="lbl">Logo instansi (maks 1 MB)</span><input id="lg" type="file" accept="image/*" onchange="logoPick()"></div></div>
+    <p class="grp">Judul laporan</p><div id="g2" class="space-y-2"></div>
+    <p class="grp">Penandatangan</p><div id="g3" class="space-y-2"></div>
+    <button id="svBtn" onclick="saveCfg()" class="btn w-full bg-emerald-600 text-white !py-3 mt-4">💾 Simpan Pengaturan Laporan</button>
   </details>
+
+  <div class="help">🖨️ <b>Cara menyimpan PDF:</b> tekan <b>Cetak / PDF</b>, lalu pilih tujuan <b>Simpan sebagai PDF</b>. Kertas diatur otomatis A4 mendatar. Di HP, geser pratinjau ke samping untuk melihat semua kolom.</div>
+</div>
 </div>
 
+<div class="wrap px-3 pb-8">
 <div class="paper">
   <div class="kop"><img id="kLogo" alt="" style="display:none">
     <div><b id="k1" class="block text-lg" style="font-family:Georgia,serif"></b><b id="k2" class="block text-lg" style="font-family:Georgia,serif"></b>
@@ -49,18 +70,22 @@ body{font-family:Arial,Helvetica,sans-serif;background:#e2e8f0}
   <table class="rep"><thead><tr><th>No</th><th>Tanggal</th><th>Nama</th><th>Jabatan</th><th>Jam Kerja</th><th>Toleransi</th><th>Masuk</th><th>Status M</th><th>Pulang</th><th>Status P</th><th>Durasi</th><th>Ket.</th></tr></thead>
     <tbody id="tb"></tbody></table>
   <div class="sign"><p id="sCity"></p><p id="sTitle"></p><div style="height:70px"></div><p id="sName" class="font-bold"></p></div>
-</div>
+</div></div>
+<div id="toast" class="hidden"></div>
 
 <script src="js/common.js"></script>
 <script>
 const BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const F = [['line1','Baris 1 kop'],['line2','Baris 2 kop'],['line3','Baris 3 kop'],['address','Alamat / telepon'],['title','Judul laporan'],['city','Kota penandatangan'],['signer_title','Jabatan penandatangan'],['signer_name','Nama penandatangan']];
+const G1 = [['line1','Baris 1 (mis. nama kementerian)'],['line2','Baris 2 (nama instansi)'],['line3','Baris 3 (opsional)'],['address','Alamat & telepon']];
+const G2 = [['title','Judul laporan']], G3 = [['city','Kota penandatangan'],['signer_title','Jabatan penandatangan'],['signer_name','Nama penandatangan']];
 const mm = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
 const fm = n => String(n / 60 | 0).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + ':00';
 const tt = x => x ? new Date(x).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false }).replace(/\./g, ':') : '-';
 const hms = ms => { const s = Math.floor(ms / 1000); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+const toast = (m, ok = true) => { const t = $('toast'); t.textContent = m; t.className = 'noprint fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-white text-sm font-semibold shadow-lg ' + (ok ? 'bg-emerald-600' : 'bg-rose-600'); setTimeout(() => t.classList.add('hidden'), 2800); };
+const back = () => history.length > 1 ? history.back() : (location.href = me?.role === 'admin' ? 'admin.html' : 'user.html');
 const q = new URLSearchParams(location.search);
-let me, S, R = {}, rows = [], isAdmin = false;
+let me, S, R = {}, rows = [], isAdmin = false, tmpLogo = null, tmpFile = null;
 
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
@@ -70,21 +95,30 @@ let me, S, R = {}, rows = [], isAdmin = false;
   me = p; isAdmin = p.role === 'admin';
   $('m').value = q.get('m') || today().slice(0, 7);
   if (isAdmin) {
-    $('adm').classList.remove('hidden'); $('u').classList.remove('hidden');
+    $('adm').classList.remove('hidden'); $('uWrap').classList.remove('hidden');
     const { data } = await sb.from('profiles').select('id,full_name').order('full_name');
     $('u').innerHTML = '<option value="">Semua pegawai</option>' + (data || []).map(x => `<option value="${x.id}">${esc(x.full_name)}</option>`).join('');
     $('u').value = q.get('u') || '';
   }
   const [s, r] = await Promise.all([sb.from('office_settings').select('*').single(), sb.from('report_settings').select('*').single()]);
   S = s.data; R = r.data || {};
-  $('ef').innerHTML = F.map(([k, l]) => `<label class="text-xs font-semibold">${l}<input data-k="${k}" value="${esc(R[k] || '')}" class="w-full border rounded p-2 text-sm font-normal"></label>`).join('');
-  $('ef').oninput = e => { R[e.target.dataset.k] = e.target.value; head(); };
+  const fld = ([k, l]) => `<label class="block"><span class="lbl">${l}</span><input data-k="${k}" value="${esc(R[k] || '')}"></label>`;
+  $('g1').innerHTML = G1.map(fld).join(''); $('g2').innerHTML = G2.map(fld).join(''); $('g3').innerHTML = G3.map(fld).join('');
+  $('adm').oninput = e => { if (e.target.dataset.k) { R[e.target.dataset.k] = e.target.value; head(); setDirty(true); } };
+  if (R.logo_path) { $('lgPrev').src = pubUrl(R.logo_path); $('lgPrev').classList.remove('hidden'); }
   load();
 })();
 
+const setDirty = v => $('dirty').classList.toggle('hidden', !v);
+function shift(n) { const [y, mo] = $('m').value.split('-').map(Number), d = new Date(y, mo - 1 + n, 1); $('m').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); load(); }
+function logoPick() {
+  const f = $('lg').files[0]; if (!f) return;
+  if (f.size > 1024 * 1024) { $('lg').value = ''; return toast('Ukuran logo maksimal 1 MB', false); }
+  tmpFile = f; tmpLogo = URL.createObjectURL(f); $('lgPrev').src = tmpLogo; $('lgPrev').classList.remove('hidden'); head(); setDirty(true);
+}
 function head() {
-  const [y, mo] = $('m').value.split('-').map(Number);
-  $('kLogo').style.display = R.logo_path ? '' : 'none'; if (R.logo_path) $('kLogo').src = pubUrl(R.logo_path);
+  const [y, mo] = $('m').value.split('-').map(Number), src = tmpLogo || (R.logo_path ? pubUrl(R.logo_path) : '');
+  $('kLogo').style.display = src ? '' : 'none'; if (src) $('kLogo').src = src;
   $('k1').textContent = R.line1 || ''; $('k2').textContent = R.line2 || ''; $('k3').textContent = R.line3 || ''; $('k4').textContent = R.address || '';
   $('ttl').textContent = R.title || ''; $('per').textContent = `Bulan : ${BLN[mo - 1]}, ${y}`;
   $('sCity').textContent = `${R.city || ''}, ${new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' })}`;
@@ -92,11 +126,15 @@ function head() {
 }
 
 async function load() {
+  if (!S) return;
   const m = $('m').value, [y, mo] = m.split('-').map(Number), from = m + '-01', to = `${m}-${new Date(y, mo, 0).getDate()}`;
   let qq = sb.from('attendances').select('*,profiles(full_name,jabatan)').gte('work_date', from).lte('work_date', to).order('work_date').order('check_in');
   const u = isAdmin ? $('u').value : me.id; if (u) qq = qq.eq('user_id', u);
-  const { data, error } = await qq; if (error) return alert(error.message);
+  const { data, error } = await qq; if (error) return toast(error.message, false);
   rows = data || []; head();
+  const who = !isAdmin ? me.full_name : $('u').value ? $('u').selectedOptions[0].text : 'Semua pegawai';
+  $('sub').textContent = `${BLN[mo - 1]} ${y} • ${who}`;
+  $('info').textContent = rows.length ? `Menampilkan ${rows.length} data absensi untuk ${who}.` : `Belum ada data absensi pada ${BLN[mo - 1]} ${y}${isAdmin ? '. Coba bulan lain atau pilih "Semua pegawai"' : ''}.`;
   $('tb').innerHTML = rows.map((r, i) => {
     const ws = r.work_start || S.work_start, we = r.work_end || S.work_end, tol = fm(mm(ws) + (r.tolerance_min ?? S.late_tolerance_min ?? 0));
     const out = r.check_out ? (mm(tt(r.check_out)) < mm(we) ? 'Pulang Cepat' : 'Tepat Waktu') : '-';
@@ -108,18 +146,18 @@ async function load() {
 }
 
 async function saveCfg() {
+  const b = $('svBtn'); b.disabled = true; b.textContent = 'Menyimpan...';
   try {
-    const f = $('lg').files[0];
-    if (f) {
-      if (f.size > 1024 * 1024) throw new Error('Ukuran logo maksimal 1 MB');
+    if (tmpFile) {
       const p = `${me.id}/logo_${Date.now()}.png`;
-      const up = await sb.storage.from('attendance').upload(p, f, { contentType: f.type });
-      if (up.error) throw up.error; R.logo_path = p;
+      const up = await sb.storage.from('attendance').upload(p, tmpFile, { contentType: tmpFile.type });
+      if (up.error) throw up.error; R.logo_path = p; tmpFile = null; tmpLogo = null; $('lg').value = '';
     }
     const { id, ...body } = R;
     const { error } = await sb.from('report_settings').update(body).eq('id', 1); if (error) throw error;
-    head(); alert('Pengaturan laporan tersimpan');
-  } catch (e) { alert('Gagal menyimpan: ' + e.message); }
+    head(); setDirty(false); toast('Pengaturan laporan tersimpan');
+  } catch (e) { toast('Gagal menyimpan: ' + e.message, false); }
+  finally { b.disabled = false; b.textContent = '💾 Simpan Pengaturan Laporan'; }
 }
 </script>
 </body>

@@ -4,138 +4,183 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jadwal & Dinas</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#eef2f9}
+.card{background:#fff;border-radius:1.25rem;box-shadow:0 8px 24px -14px rgba(30,41,99,.35);padding:1rem}
+.chip{padding:.4rem .9rem;border-radius:999px;font-size:.8rem;font-weight:600;background:#fff;color:#475569;box-shadow:0 1px 3px rgba(0,0,0,.08);white-space:nowrap;flex-shrink:0}.chip.on{background:#4f46e5;color:#fff}
+.lbl{font-size:.72rem;font-weight:600;color:#64748b;display:block;margin-bottom:2px}
+input,select,textarea{border:1.5px solid #e2e8f0;border-radius:.75rem;padding:.6rem .75rem;width:100%;background:#fff;font-size:.9rem}
+input[type=checkbox]{width:1.1rem;height:1.1rem;padding:0}
+input:focus,select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.btn{border-radius:.75rem;padding:.6rem 1rem;font-weight:700;font-size:.85rem;transition:transform .15s}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.5}
+.pill{font-size:.7rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;white-space:nowrap}
+.dp{width:2.6rem;height:2.6rem;border-radius:999px;font-size:.75rem;font-weight:700;background:#f1f5f9;color:#64748b}.dp.on{background:#4f46e5;color:#fff}
+.help{background:#eef2ff;color:#4338ca;border-radius:.75rem;padding:.6rem .75rem;font-size:.78rem}
+.step{display:inline-flex;width:1.4rem;height:1.4rem;border-radius:999px;background:#4f46e5;color:#fff;font-size:.75rem;font-weight:800;align-items:center;justify-content:center;margin-right:.4rem}
+.scroll-x{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+.tab{display:none}.tab.on{display:block}
+</style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-10 text-sm">
-<header class="bg-slate-800 text-white p-4 flex justify-between items-center">
-  <b>⏰ Jadwal Jabatan & Penugasan Dinas</b>
-  <button onclick="location.href='admin.html'" class="bg-slate-700 px-3 py-1 rounded">← Dashboard</button>
+<body class="pb-10 text-sm">
+<header class="sticky top-0 z-30 bg-gradient-to-br from-slate-900 to-indigo-900 text-white px-4 py-3 flex items-center gap-3">
+  <button onclick="location.href='admin.html'" class="btn bg-white/15 !py-2">← Admin</button>
+  <div class="flex-1"><b class="block text-base">Jadwal & Dinas</b><span class="text-xs opacity-70">Atur jam kerja dan tugas luar kantor</span></div>
 </header>
-<main class="p-4 space-y-4 max-w-4xl mx-auto">
-<section class="bg-white rounded-2xl shadow p-4"><h2 class="font-bold text-base mb-1">Daftar Jabatan</h2>
-<p class="text-xs text-slate-500 mb-3">Jabatan ini muncul saat karyawan mendaftar dan di profil. Mengganti nama ikut memperbarui karyawan dan jadwalnya. Jabatan yang masih dipakai karyawan tidak bisa dihapus.</p>
-<div id="pl" class="flex flex-wrap gap-2 mb-3"></div>
-<div class="flex gap-2"><input id="pN" placeholder="Jabatan baru, mis. Satpam" class="flex-1 border rounded p-2"><button onclick="addPos()" class="bg-blue-600 text-white px-4 rounded font-semibold">Tambah</button></div></section>
+<main class="max-w-3xl mx-auto p-4 space-y-4">
+  <div class="grid grid-cols-2 bg-white rounded-2xl p-1 shadow font-bold">
+    <button id="m-jab" onclick="tab('jab')" class="py-2 rounded-xl bg-indigo-600 text-white">⏰ Jam Kerja Jabatan</button>
+    <button id="m-din" onclick="tab('din')" class="py-2 rounded-xl text-slate-500">📌 Penugasan Dinas</button>
+  </div>
 
-<section class="bg-white rounded-2xl shadow p-4">
-  <h2 class="font-bold text-base mb-1">Jam Kerja per Jabatan</h2>
-  <p class="text-xs text-slate-500 mb-3">Berlaku untuk semua karyawan dengan jabatan tersebut. Hari yang tidak dicentang dianggap libur (absen ditolak).</p>
+<!-- ===== JAM KERJA ===== -->
+<div id="t-jab" class="tab on space-y-4">
+  <div class="help">💡 Setiap jabatan punya jam dan hari kerja sendiri. Karyawan otomatis memakai jadwal sesuai jabatannya. Hari yang <b>tidak dipilih</b> dianggap libur (absen ditolak).</div>
+  <div class="card space-y-3"><h2 class="font-bold">Daftar Jabatan</h2>
+    <div id="pl" class="flex flex-wrap gap-2"></div>
+    <div class="flex gap-2"><input id="pN" placeholder="Tambah jabatan baru, mis. Satpam"><button onclick="addPos()" class="btn bg-indigo-600 text-white shrink-0">+ Tambah</button></div>
+    <p class="text-xs text-slate-500">Jabatan yang masih dipakai karyawan tidak bisa dihapus. Mengganti nama otomatis memperbarui karyawannya.</p></div>
   <div id="sch" class="space-y-3"></div>
-</section>
+</div>
 
-<section class="bg-white rounded-2xl shadow p-4 space-y-2">
-  <h2 class="font-bold text-base">Tambah Penugasan Dinas</h2>
-  <label class="block text-xs font-semibold">Karyawan (bisa pilih banyak: Ctrl/Shift atau sentuh beberapa)
-    <select id="dU" multiple size="6" class="w-full border rounded p-2 font-normal"></select></label>
-  <div class="grid sm:grid-cols-2 gap-2">
-    <label class="text-xs font-semibold">Nama lokasi<input id="dN" placeholder="Dinas Bandung" class="w-full border rounded p-2 font-normal"></label>
-    <label class="text-xs font-semibold">Radius (meter)<input id="dR" type="number" value="300" class="w-full border rounded p-2 font-normal"></label>
-    <label class="text-xs font-semibold">Latitude<input id="dLat" type="number" step="any" class="w-full border rounded p-2 font-normal"></label>
-    <label class="text-xs font-semibold">Longitude<input id="dLng" type="number" step="any" class="w-full border rounded p-2 font-normal"></label>
-    <label class="text-xs font-semibold">Tanggal mulai<input id="dS" type="date" class="w-full border rounded p-2 font-normal"></label>
-    <label class="text-xs font-semibold">Tanggal selesai<input id="dE" type="date" class="w-full border rounded p-2 font-normal"></label>
+<!-- ===== DINAS ===== -->
+<div id="t-din" class="tab space-y-4">
+  <div class="help">💡 Penugasan dinas mengizinkan karyawan absen di lokasi lain <b>selama tanggal yang ditentukan</b>. Setelah selesai, lokasi otomatis tidak berlaku lagi. Selfie dan titik lokasi tetap tercatat.</div>
+  <div class="card space-y-3">
+    <h2 class="font-bold"><span class="step">1</span>Pilih Karyawan <span id="selCnt" class="pill bg-indigo-100 text-indigo-700 ml-1">0 dipilih</span></h2>
+    <input id="uQ" placeholder="🔍 Cari nama..." oninput="renderU()">
+    <div id="uJ" class="scroll-x"></div>
+    <div id="uL" class="max-h-56 overflow-auto border rounded-xl divide-y"></div>
+    <div class="flex justify-between text-xs"><button onclick="selAll(true)" class="text-indigo-600 font-bold">Pilih semua yang tampil</button><button onclick="selAll(false)" class="text-slate-500 font-bold">Kosongkan</button></div>
   </div>
-  <label class="block text-xs font-semibold">Catatan / nomor surat tugas<input id="dC" class="w-full border rounded p-2 font-normal"></label>
-  <div class="flex flex-wrap gap-2">
-    <button onclick="myLoc()" class="border px-3 py-2 rounded">📍 Ambil Lokasi Saya Saat Ini</button>
-    <button onclick="addDinas()" class="bg-blue-600 text-white px-4 py-2 rounded font-semibold ml-auto">Simpan Penugasan</button>
+  <div class="card space-y-3">
+    <h2 class="font-bold"><span class="step">2</span>Lokasi Tugas</h2>
+    <div><span class="lbl">Nama lokasi</span><input id="dN" placeholder="Contoh: Dinas Bandung"></div>
+    <div><span class="lbl">Tempel koordinat dari Google Maps</span><input id="dPaste" placeholder="-6.2088, 106.8456" oninput="pasteCoord()">
+      <p class="text-xs text-slate-500 mt-1">Di Google Maps: tekan lama di lokasi, lalu salin angka yang muncul. Latitude dan longitude terisi otomatis.</p></div>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Latitude</span><input id="dLat" type="number" step="any"></div><div><span class="lbl">Longitude</span><input id="dLng" type="number" step="any"></div></div>
+    <button onclick="myLoc()" class="btn w-full border-2 border-slate-200">📍 Ambil Lokasi Saya Saat Ini</button>
+    <div><span class="lbl">Radius absen (meter)</span><input id="dR" type="number" value="300">
+      <div class="scroll-x mt-2"><button class="chip" onclick="$('dR').value=100">100 m</button><button class="chip" onclick="$('dR').value=300">300 m</button><button class="chip" onclick="$('dR').value=500">500 m</button><button class="chip" onclick="$('dR').value=1000">1 km</button></div></div>
   </div>
-  <p class="text-xs text-slate-500">Tips: salin koordinat dari Google Maps (klik kanan lokasi → angka pertama = latitude, kedua = longitude).</p>
-</section>
-
-<section class="bg-white rounded-2xl shadow p-4">
-  <h2 class="font-bold text-base mb-2">Daftar Penugasan Dinas</h2>
-  <div class="overflow-x-auto"><table class="w-full text-left">
-    <thead class="bg-slate-100"><tr><th class="p-2">Karyawan</th><th>Lokasi</th><th>Tanggal</th><th>Radius</th><th>Status</th><th></th></tr></thead>
-    <tbody id="dl"></tbody></table></div>
-</section>
+  <div class="card space-y-3">
+    <h2 class="font-bold"><span class="step">3</span>Masa Tugas</h2>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Mulai</span><input id="dS" type="date"></div><div><span class="lbl">Selesai</span><input id="dE" type="date"></div></div>
+    <div class="scroll-x"><button class="chip" onclick="dur(1)">1 hari</button><button class="chip" onclick="dur(3)">3 hari</button><button class="chip" onclick="dur(7)">1 minggu</button><button class="chip" onclick="dur(14)">2 minggu</button></div>
+    <div><span class="lbl">Catatan / nomor surat tugas (opsional)</span><input id="dC"></div>
+    <button id="dSave" onclick="addDinas()" class="btn w-full bg-indigo-600 text-white !py-3">Simpan Penugasan</button>
+  </div>
+  <div class="card space-y-3"><h2 class="font-bold">Daftar Penugasan</h2>
+    <div class="scroll-x" id="dF"><button class="chip on" data-f="active" onclick="setDF('active')">Aktif</button><button class="chip" data-f="soon" onclick="setDF('soon')">Akan datang</button><button class="chip" data-f="done" onclick="setDF('done')">Selesai</button><button class="chip" data-f="all" onclick="setDF('all')">Semua</button></div>
+    <div id="dl" class="space-y-2"></div></div>
+</div>
 </main>
+<div id="toast" class="hidden"></div>
 
 <script src="js/common.js"></script>
 <script>
-let J = []; const HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+let J = [], U = [], D = [], G = [], sel = new Set(), jf = '', df = 'active';
+const toast = (m, ok = true) => { const t = $('toast'); t.textContent = m; t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-white text-sm font-semibold shadow-lg ' + (ok ? 'bg-emerald-600' : 'bg-rose-600'); setTimeout(() => t.classList.add('hidden'), 2800); };
+function tab(t) { ['jab', 'din'].forEach(x => { $('t-' + x).classList.toggle('on', x === t); $('m-' + x).className = 'py-2 rounded-xl ' + (x === t ? 'bg-indigo-600 text-white' : 'text-slate-500'); }); }
+const okName = n => /^[\p{L}\p{N} .&\/-]{2,40}$/u.test(n);
+const sum = x => { const d = x.work_days; const t = d.length === 5 && d.every((v, i) => v === i + 1) ? 'Sen–Jum' : d.length === 7 ? 'Setiap hari' : d.map(v => HR[v - 1]).join(', ') || 'Tidak ada hari kerja'; return `${t} • ${x.work_start.slice(0, 5)}–${x.work_end.slice(0, 5)}`; };
+
 (async () => {
   if (!await guard('admin')) return;
-  const { data: u } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name');
-  $('dU').innerHTML = (u || []).map(x => `<option value="${x.id}">${esc(x.full_name)}${x.jabatan ? ' — ' + x.jabatan : ''}</option>`).join('');
   $('dS').value = $('dE').value = today();
-  loadSch(); loadDinas();
+  await loadSch();
+  const { data } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name'); U = data || [];
+  renderU(); loadDinas();
 })();
 
+/* ===== Jabatan & jadwal ===== */
 async function loadSch() {
   const { data: ps } = await sb.from('positions').select('name').order('name'); J = (ps || []).map(x => x.name);
-  $('pl').innerHTML = J.map(j => `<span class="bg-slate-100 rounded-full px-3 py-1">${esc(j)} <button onclick="renPos('${j}')">✏️</button> <button onclick="delPos('${j}')">🗑️</button></span>`).join('') || '<span class="text-slate-400">Belum ada jabatan</span>';
-  const { data } = await sb.from('job_schedules').select('*');
-  const m = Object.fromEntries((data || []).map(x => [x.jabatan, x]));
-  $('sch').innerHTML = J.map(j => { const x = m[j] || { work_start: '08:00', work_end: '17:00', late_tolerance_min: 0, work_days: [1, 2, 3, 4, 5] };
-    return `<div class="border rounded-xl p-3" data-j="${j}"><b>${j}</b>
-      <div class="grid grid-cols-3 gap-2 mt-2">
-        <label class="text-xs font-semibold">Masuk<input class="s w-full border rounded p-2 font-normal" type="time" value="${x.work_start.slice(0, 5)}"></label>
-        <label class="text-xs font-semibold">Pulang<input class="e w-full border rounded p-2 font-normal" type="time" value="${x.work_end.slice(0, 5)}"></label>
-        <label class="text-xs font-semibold">Toleransi (mnt)<input class="t w-full border rounded p-2 font-normal" type="number" min="0" value="${x.late_tolerance_min}"></label></div>
-      <div class="flex flex-wrap gap-3 mt-2">${HR.map((h, i) => `<label><input type="checkbox" class="d" value="${i + 1}" ${x.work_days.includes(i + 1) ? 'checked' : ''}> ${h}</label>`).join('')}
-        <button onclick="saveSch('${j}')" class="bg-emerald-600 text-white px-4 py-1 rounded font-semibold ml-auto">Simpan</button></div></div>`; }).join('');
+  $('pl').innerHTML = J.map(j => `<span class="bg-slate-100 rounded-full pl-3 pr-1 py-1 font-semibold">${esc(j)} <button onclick="renPos('${j}')" class="px-1" title="Ganti nama">✏️</button><button onclick="delPos('${j}')" class="px-1" title="Hapus">🗑️</button></span>`).join('') || '<span class="text-slate-400">Belum ada jabatan</span>';
+  const { data } = await sb.from('job_schedules').select('*'); const m = Object.fromEntries((data || []).map(x => [x.jabatan, x]));
+  $('sch').innerHTML = J.map(j => { const x = m[j] || { work_start: '08:00:00', work_end: '17:00:00', late_tolerance_min: 0, work_days: [1, 2, 3, 4, 5] };
+    return `<div class="card space-y-3" data-j="${j}"><div class="flex justify-between items-center gap-2"><b class="text-base">${esc(j)}</b><span id="sm-${j.replace(/\W/g, '_')}" class="pill bg-indigo-100 text-indigo-700">${sum(x)}</span></div>
+      <div class="grid grid-cols-3 gap-2"><div><span class="lbl">Masuk</span><input class="s" type="time" value="${x.work_start.slice(0, 5)}"></div><div><span class="lbl">Pulang</span><input class="e" type="time" value="${x.work_end.slice(0, 5)}"></div>
+        <div><span class="lbl">Toleransi (mnt)</span><input class="t" type="number" min="0" value="${x.late_tolerance_min}"></div></div>
+      <div><span class="lbl">Hari kerja (ketuk untuk memilih)</span><div class="flex justify-between">${HR.map((h, i) => `<button type="button" class="dp ${x.work_days.includes(i + 1) ? 'on' : ''}" data-d="${i + 1}" onclick="this.classList.toggle('on')">${h}</button>`).join('')}</div></div>
+      <button onclick="saveSch('${j}', this)" class="btn w-full bg-emerald-600 text-white">Simpan Jadwal ${esc(j)}</button></div>`; }).join('');
 }
-async function saveSch(j) {
-  const b = document.querySelector(`[data-j="${j}"]`);
-  const row = { jabatan: j, work_start: b.querySelector('.s').value, work_end: b.querySelector('.e').value,
-    late_tolerance_min: +b.querySelector('.t').value || 0, work_days: [...b.querySelectorAll('.d:checked')].map(c => +c.value) };
-  if (!row.work_start || !row.work_end || row.work_end <= row.work_start) return alert('Jam pulang harus setelah jam masuk');
-  const { error } = await sb.from('job_schedules').upsert(row);
-  alert(error ? error.message : `Jadwal ${j} tersimpan`);
+async function saveSch(j, btn) {
+  const b = btn.closest('[data-j]');
+  const row = { jabatan: j, work_start: b.querySelector('.s').value, work_end: b.querySelector('.e').value, late_tolerance_min: +b.querySelector('.t').value || 0,
+    work_days: [...b.querySelectorAll('.dp.on')].map(c => +c.dataset.d) };
+  if (!row.work_start || !row.work_end || row.work_end <= row.work_start) return toast('Jam pulang harus setelah jam masuk', false);
+  if (!row.work_days.length) return toast('Pilih minimal satu hari kerja', false);
+  btn.disabled = true; const { error } = await sb.from('job_schedules').upsert(row); btn.disabled = false;
+  if (error) return toast(error.message, false);
+  $('sm-' + j.replace(/\W/g, '_')).textContent = sum(row); toast(`Jadwal ${j} tersimpan`);
 }
-
-const okName = n => /^[\p{L}\p{N} .&\/-]{2,40}$/u.test(n);
 async function addPos() {
   const n = $('pN').value.trim().replace(/\s+/g, ' ');
-  if (!okName(n)) return alert('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)');
+  if (!okName(n)) return toast('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)', false);
   const { error } = await sb.from('positions').insert({ name: n });
-  if (error) return alert(error.code === '23505' ? 'Jabatan sudah ada' : error.message);
-  $('pN').value = ''; loadSch();
+  if (error) return toast(error.code === '23505' ? 'Jabatan sudah ada' : error.message, false);
+  $('pN').value = ''; toast('Jabatan ditambahkan'); loadSch();
 }
 async function renPos(old) {
   const n = (prompt('Nama baru untuk jabatan "' + old + '":', old) || '').trim().replace(/\s+/g, ' ');
   if (!n || n === old) return;
-  if (!okName(n)) return alert('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)');
+  if (!okName(n)) return toast('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)', false);
   const { error } = await sb.from('positions').update({ name: n }).eq('name', old);
-  if (error) return alert(error.code === '23505' ? 'Nama jabatan sudah ada' : error.message);
-  loadSch();
+  if (error) return toast(error.code === '23505' ? 'Nama jabatan sudah ada' : error.message, false);
+  toast('Nama jabatan diganti'); loadSch();
 }
 async function delPos(n) {
   if (!confirm('Hapus jabatan "' + n + '" beserta jadwalnya?')) return;
   const { error } = await sb.from('positions').delete().eq('name', n);
-  if (error) return alert(error.code === '23503' ? 'Jabatan masih dipakai karyawan. Pindahkan karyawannya ke jabatan lain dulu.' : error.message);
-  loadSch();
+  if (error) return toast(error.code === '23503' ? 'Masih dipakai karyawan. Pindahkan karyawannya dulu.' : error.message, false);
+  toast('Jabatan dihapus'); loadSch();
 }
-function myLoc() {
-  navigator.geolocation.getCurrentPosition(p => { $('dLat').value = p.coords.latitude; $('dLng').value = p.coords.longitude; },
-    e => alert('Gagal mengambil lokasi: ' + e.message), { enableHighAccuracy: true });
+
+/* ===== Dinas ===== */
+function renderU() {
+  const k = $('uQ').value.toLowerCase();
+  $('uJ').innerHTML = ['', ...J].map(j => `<button class="chip ${jf === j ? 'on' : ''}" onclick="jf='${j}';renderU()">${j || 'Semua'}</button>`).join('');
+  const rows = U.filter(x => x.full_name.toLowerCase().includes(k) && (!jf || x.jabatan === jf));
+  $('uL').innerHTML = rows.map(x => `<label class="flex items-center gap-3 p-3"><input type="checkbox" ${sel.has(x.id) ? 'checked' : ''} onchange="togU('${x.id}')"><span class="flex-1"><b>${esc(x.full_name)}</b></span><span class="text-xs text-slate-500">${esc(x.jabatan || '-')}</span></label>`).join('') || '<p class="p-3 text-slate-400">Karyawan tidak ditemukan</p>';
+  $('selCnt').textContent = sel.size + ' dipilih';
 }
+function togU(id) { sel.has(id) ? sel.delete(id) : sel.add(id); $('selCnt').textContent = sel.size + ' dipilih'; }
+function selAll(on) { const k = $('uQ').value.toLowerCase(); U.filter(x => x.full_name.toLowerCase().includes(k) && (!jf || x.jabatan === jf)).forEach(x => on ? sel.add(x.id) : sel.delete(x.id)); if (!on && !k && !jf) sel.clear(); renderU(); }
+function pasteCoord() { const m = $('dPaste').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/); if (m) { $('dLat').value = m[1]; $('dLng').value = m[2]; } }
+function myLoc() { toast('Mengambil lokasi...'); navigator.geolocation.getCurrentPosition(p => { $('dLat').value = p.coords.latitude; $('dLng').value = p.coords.longitude; toast('Lokasi diambil'); }, e => toast('Gagal mengambil lokasi: ' + e.message, false), { enableHighAccuracy: true }); }
+function dur(n) { const d = new Date($('dS').value + 'T12:00:00'); d.setDate(d.getDate() + n - 1); $('dE').value = d.toLocaleDateString('sv'); }
 async function addDinas() {
-  const ids = [...$('dU').selectedOptions].map(o => o.value), n = $('dN').value.trim();
-  const lat = parseFloat($('dLat').value), lng = parseFloat($('dLng').value), r = +$('dR').value, s = $('dS').value, e = $('dE').value;
-  if (!ids.length || !n || isNaN(lat) || isNaN(lng) || !r || !s || !e) return alert('Lengkapi karyawan, lokasi, koordinat, radius, dan tanggal');
-  if (e < s) return alert('Tanggal selesai harus setelah tanggal mulai');
+  const ids = [...sel], n = $('dN').value.trim(), lat = parseFloat($('dLat').value), lng = parseFloat($('dLng').value), r = +$('dR').value, s = $('dS').value, e = $('dE').value;
+  if (!ids.length) return toast('Langkah 1: pilih minimal satu karyawan', false);
+  if (!n || isNaN(lat) || isNaN(lng) || !r) return toast('Langkah 2: lengkapi nama lokasi, koordinat, dan radius', false);
+  if (!s || !e || e < s) return toast('Langkah 3: tanggal selesai harus setelah tanggal mulai', false);
+  if (!confirm(`Tugaskan ${ids.length} karyawan ke "${n}" pada ${fmtDate(s)} – ${fmtDate(e)}?`)) return;
+  const b = $('dSave'); b.disabled = true;
   const { error } = await sb.from('dinas_assignments').insert(ids.map(id => ({ user_id: id, name: n, lat, lng, radius_m: r, start_date: s, end_date: e, note: $('dC').value.trim() || null })));
-  if (error) return alert(error.message);
-  $('dN').value = $('dC').value = ''; [...$('dU').options].forEach(o => o.selected = false); loadDinas(); alert('Penugasan tersimpan');
+  b.disabled = false; if (error) return toast(error.message, false);
+  sel.clear(); ['dN', 'dC', 'dPaste', 'dLat', 'dLng'].forEach(i => $(i).value = ''); renderU(); loadDinas(); toast('Penugasan tersimpan');
 }
-async function loadDinas() {
-  const { data } = await sb.from('dinas_assignments').select('*,profiles(full_name)').order('start_date', { ascending: false });
-  const t = today();
-  $('dl').innerHTML = (data || []).map(x => { const st = x.end_date < t ? ['Selesai', 'text-slate-400'] : x.start_date > t ? ['Akan datang', 'text-amber-600'] : ['Aktif', 'text-emerald-600'];
-    return `<tr class="border-t"><td class="p-2">${esc(x.profiles?.full_name)}</td><td>${esc(x.name)}${x.note ? `<br><span class="text-xs text-slate-500">${esc(x.note)}</span>` : ''}
-      <a class="text-blue-600 text-xs" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}"> 📍</a></td>
-      <td>${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}</td><td>${x.radius_m} m</td><td class="font-semibold ${st[1]}">${st[0]}</td>
-      <td><button onclick="delDinas('${x.id}')" class="text-rose-600">Hapus</button></td></tr>`; }).join('')
-    || '<tr><td colspan="6" class="p-3 text-slate-400">Belum ada penugasan</td></tr>';
+function setDF(f) { df = f; document.querySelectorAll('#dF .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderD(); }
+async function loadDinas() { const { data } = await sb.from('dinas_assignments').select('*,profiles(full_name)').order('start_date', { ascending: false }); D = data || []; renderD(); }
+function renderD() {
+  const t = today(), st = x => x.end_date < t ? 'done' : x.start_date > t ? 'soon' : 'active', gs = {};
+  D.filter(x => df === 'all' || st(x) === df).forEach(x => { const k = [x.name, x.start_date, x.end_date, x.lat, x.lng, x.radius_m].join('|'); (gs[k] = gs[k] || { x, m: [] }).m.push(x); });
+  G = Object.values(gs);
+  const lb = { active: ['Aktif', 'bg-emerald-100 text-emerald-700'], soon: ['Akan datang', 'bg-amber-100 text-amber-700'], done: ['Selesai', 'bg-slate-100 text-slate-500'] };
+  $('dl').innerHTML = G.map((g, i) => { const x = g.x, s = lb[st(x)];
+    return `<div class="border rounded-xl p-3 space-y-2"><div class="flex justify-between gap-2"><b>${esc(x.name)}</b><span class="pill ${s[1]}">${s[0]}</span></div>
+      <p class="text-xs text-slate-500">${fmtDate(x.start_date)} – ${fmtDate(x.end_date)} • radius ${x.radius_m} m • <a class="text-indigo-600 underline" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lng}">📍 peta</a>${x.note ? '<br>' + esc(x.note) : ''}</p>
+      <div class="flex flex-wrap gap-1">${g.m.map(m => `<span class="bg-slate-100 rounded-full pl-3 pr-1 py-1 text-xs">${esc(m.profiles?.full_name)} <button onclick="delOne('${m.id}')" class="px-1 text-rose-500" title="Hapus dari penugasan">✕</button></span>`).join('')}</div>
+      ${g.m.length > 1 ? `<button onclick="delGroup(${i})" class="text-xs text-rose-600 font-bold">Hapus penugasan untuk semua</button>` : ''}</div>`; }).join('')
+    || '<div class="text-center text-slate-400 py-6"><div class="text-3xl">📌</div>Belum ada penugasan pada kategori ini</div>';
 }
-async function delDinas(id) {
-  if (!confirm('Hapus penugasan ini?')) return;
-  const { error } = await sb.from('dinas_assignments').delete().eq('id', id);
-  if (error) return alert(error.message); loadDinas();
-}
+async function delOne(id) { if (!confirm('Hapus karyawan ini dari penugasan?')) return; const { error } = await sb.from('dinas_assignments').delete().eq('id', id); if (error) return toast(error.message, false); toast('Dihapus'); loadDinas(); }
+async function delGroup(i) { const ids = G[i].m.map(m => m.id); if (!confirm(`Hapus penugasan "${G[i].x.name}" untuk ${ids.length} karyawan?`)) return;
+  const { error } = await sb.from('dinas_assignments').delete().in('id', ids); if (error) return toast(error.message, false); toast('Penugasan dihapus'); loadDinas(); }
 </script>
 </body>
 </html>
