@@ -10,7 +10,7 @@
 </head>
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
 <div class="w-full max-w-sm bg-white rounded-2xl shadow p-6">
-  <h1 class="text-2xl font-bold text-center text-blue-700">📍 Absensi Karyawan</h1>
+  <h1 class="text-2xl font-bold text-center text-blue-700">Absensi Karyawan</h1>
   <div class="flex mt-5 mb-4 bg-slate-100 rounded-lg p-1 text-sm font-semibold">
     <button id="tL" class="flex-1 py-2 rounded-md bg-white shadow">Masuk</button>
     <button id="tR" class="flex-1 py-2 rounded-md">Daftar</button>
@@ -19,6 +19,7 @@
     <input id="name" placeholder="Nama Lengkap" class="hidden w-full border rounded-lg p-3">
     <input id="email" type="email" placeholder="Email" class="w-full border rounded-lg p-3">
     <input id="pass" type="password" placeholder="Password (min. 6 karakter)" class="w-full border rounded-lg p-3">
+    <select id="jabatan" class="hidden w-full border rounded-lg p-3"><option value="">Pilih Jabatan</option><option value="Guru">Guru</option><option value="Admin">Admin</option><option value="Kebersihan">Kebersihan</option></select>
     <button id="go" class="w-full bg-blue-600 text-white rounded-lg p-3 font-semibold">Masuk</button>
     <p id="msg" class="text-sm text-center"></p>
   </div>
@@ -29,6 +30,7 @@ let reg = false;
 const setMode = r => {
   reg = r;
   $('name').classList.toggle('hidden', !r);
+  $('jabatan').classList.toggle('hidden', !r);
   $('go').textContent = r ? 'Daftar' : 'Masuk';
   $('tL').className = 'flex-1 py-2 rounded-md ' + (r ? '' : 'bg-white shadow');
   $('tR').className = 'flex-1 py-2 rounded-md ' + (r ? 'bg-white shadow' : '');
@@ -44,10 +46,10 @@ async function redirect(uid) {
 }
 $('go').onclick = async () => {
   const email = $('email').value.trim(), password = $('pass').value, full_name = $('name').value.trim();
-  if (!email || !password || (reg && !full_name)) return say('Lengkapi semua kolom');
+  if (!email || !password || (reg && (!full_name || !$('jabatan').value))) return say('Lengkapi semua kolom');
   $('go').disabled = true; say('Memproses...', true);
   if (reg) {
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name } } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, jabatan: $('jabatan').value } } });
     $('go').disabled = false;
     if (error) return say(error.message);
     if (data.session) return redirect(data.user.id);
