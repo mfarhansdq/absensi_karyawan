@@ -3,189 +3,263 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Admin</title>
+<title>Admin Absensi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<link rel="stylesheet" href="css/style.css"> 
+<style>
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#eef2f9}
+.tab{display:none}.tab.on{display:block}
+.card{background:#fff;border-radius:1.25rem;box-shadow:0 8px 24px -14px rgba(30,41,99,.35);padding:1rem}
+.nav button{flex:1;padding:.55rem 0 .45rem;font-size:.68rem;color:#94a3b8;position:relative}.nav button.on{color:#4f46e5;font-weight:700}
+.chip{padding:.4rem .9rem;border-radius:999px;font-size:.8rem;font-weight:600;background:#fff;color:#475569;box-shadow:0 1px 3px rgba(0,0,0,.08);white-space:nowrap;flex-shrink:0}.chip.on{background:#4f46e5;color:#fff}
+.lbl{font-size:.72rem;font-weight:600;color:#64748b;display:block;margin-bottom:2px}
+input,select,textarea{border:1.5px solid #e2e8f0;border-radius:.75rem;padding:.6rem .75rem;width:100%;background:#fff;font-size:.9rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.btn{border-radius:.75rem;padding:.6rem 1rem;font-weight:700;font-size:.85rem;transition:transform .15s}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.5}
+.pill{font-size:.7rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;white-space:nowrap}
+.av{width:2.6rem;height:2.6rem;border-radius:.85rem;background:linear-gradient(135deg,#6366f1,#2563eb);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.scroll-x{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+</style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-10">
-<header class="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
-  <b>🛠 Admin Absensi</b>
-  <div class="flex items-center gap-2">
-    <button onclick="location.href='jadwal.html'" class="text-sm bg-indigo-600 px-3 py-1 rounded">⏰ Jadwal & Dinas</button>
-    <button onclick="logout()" class="text-sm bg-rose-600 px-3 py-1 rounded font-semibold">Keluar</button>
+<body class="pb-24">
+<header class="bg-gradient-to-br from-slate-900 to-indigo-900 text-white px-4 pt-4 pb-14 rounded-b-[2rem]">
+  <div class="flex justify-between items-center">
+    <div><p class="text-xs opacity-70">Panel Admin</p><p class="font-extrabold text-lg" id="hi">Halo 👋</p><p id="dt" class="text-xs opacity-70"></p></div>
+    <button onclick="logout()" class="btn bg-rose-500 text-white !py-2">Keluar</button>
   </div>
 </header>
-<main class="p-4 space-y-4 max-w-5xl mx-auto">
-  <section class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-    <div class="bg-green-100 rounded-xl p-3"><b id="sH" class="text-2xl block">0</b>Sudah Hadir</div>
-    <div class="bg-red-100 rounded-xl p-3"><b id="sT" class="text-2xl block">0</b>Terlambat</div>
-    <div class="bg-blue-100 rounded-xl p-3"><b id="sI" class="text-2xl block">0</b>Izin/Cuti</div>
-    <div class="bg-yellow-100 rounded-xl p-3"><b id="sB" class="text-2xl block">0</b>Belum Absen</div>
-  </section>
 
-  <section class="bg-white rounded-2xl shadow p-4">
-    <h2 class="font-bold mb-2">Log Absensi</h2>
-    <div class="flex flex-wrap gap-2 mb-3">
-      <input id="fFrom" type="date" class="border rounded p-2"><input id="fTo" type="date" class="border rounded p-2">
-      <input id="fQ" placeholder="Cari nama..." class="border rounded p-2 flex-1 min-w-32">
-      <button onclick="loadAtt()" class="bg-blue-600 text-white px-4 rounded">Filter</button>
-      <button onclick="exportCsv()" class="bg-green-600 text-white px-4 rounded">Export CSV</button>
-      <button onclick="window.open('laporan.html?m='+($('fFrom').value||today()).slice(0,7),'_blank')" class="bg-indigo-600 text-white px-4 rounded">Laporan Cetak</button>
-    </div>
-    <div class="overflow-x-auto"><table class="w-full text-sm text-left">
-      <thead class="bg-slate-100"><tr><th class="p-2">Tanggal</th><th>Nama</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
-      <tbody id="tb"></tbody></table></div>
-  </section>
+<main class="max-w-3xl mx-auto px-4 -mt-10 space-y-4">
 
-  <section class="bg-white rounded-2xl shadow p-4">
-    <h2 class="font-bold mb-2">Pengajuan Izin & Cuti</h2>
-    <div id="lv" class="space-y-2 text-sm"></div>
-  </section>
-
-  <section class="bg-white rounded-2xl shadow p-4 space-y-2">
-    <h2 class="font-bold">Pengaturan Kantor</h2>
+<!-- ===== RINGKASAN ===== -->
+<div id="t-home" class="tab on space-y-4">
+  <div class="grid grid-cols-2 gap-3 text-white">
+    <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg"><b id="sH" class="text-3xl block">0</b><span class="text-sm font-semibold">✅ Sudah Hadir</span></div>
+    <div class="rounded-2xl p-4 bg-gradient-to-br from-rose-400 to-rose-600 shadow-lg"><b id="sT" class="text-3xl block">0</b><span class="text-sm font-semibold">⏰ Terlambat</span></div>
+    <div class="rounded-2xl p-4 bg-gradient-to-br from-sky-400 to-blue-600 shadow-lg"><b id="sI" class="text-3xl block">0</b><span class="text-sm font-semibold">🌴 Izin/Cuti</span></div>
+    <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg"><b id="sB" class="text-3xl block">0</b><span class="text-sm font-semibold">🕑 Belum Absen</span></div>
+  </div>
+  <div id="pendCard" class="hidden card border-2 border-amber-300 bg-amber-50 flex items-center gap-3">
+    <span class="text-2xl">📨</span><div class="flex-1 text-sm"><b id="pendTxt"></b><br><span class="text-slate-500">Menunggu persetujuan Anda</span></div>
+    <button onclick="tab('leave')" class="btn bg-amber-500 text-white">Tinjau</button>
+  </div>
+  <div class="card"><h2 class="font-bold mb-2">Belum Absen Hari Ini</h2><div id="absList" class="space-y-2 text-sm"></div></div>
+  <div class="card"><h2 class="font-bold mb-2">Pintasan</h2>
     <div class="grid grid-cols-2 gap-2 text-sm">
-      <label>Latitude<input id="cLat" type="number" step="any" class="w-full border rounded p-2"></label>
-      <label>Longitude<input id="cLng" type="number" step="any" class="w-full border rounded p-2"></label>
-      <label>Radius (meter)<input id="cRad" type="number" class="w-full border rounded p-2"></label>
-      <label>Toleransi telat (menit)<input id="cTol" type="number" class="w-full border rounded p-2"></label>
-      <label>Jam masuk<input id="cIn" type="time" class="w-full border rounded p-2"></label>
-      <label>Jam pulang<input id="cOut" type="time" class="w-full border rounded p-2"></label>
-    </div>
-    <div class="flex gap-2">
-      <button onclick="myLoc()" class="border px-3 py-2 rounded text-sm">📍 Ambil Lokasi Saya Saat Ini</button>
-      <button onclick="saveCfg()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">Simpan</button>
-    </div>
-  </section>
-  <section class="bg-white rounded-2xl shadow p-4">
-    <h2 class="font-bold mb-2">👥 Data Karyawan</h2>
-    <div class="overflow-x-auto"><table class="w-full text-sm text-left">
-    <thead><tr><th class="p-2">Nama</th><th>Jabatan</th><th>No. Pegawai</th><th>HP</th><th></th></tr></thead>
-    <tbody id="empTb"></tbody></table></div>
-  </section>
+      <button onclick="location.href='laporan.html?m='+today().slice(0,7)" class="btn bg-indigo-50 text-indigo-700 text-left">🖨️ Laporan Cetak<br><span class="font-normal text-xs">Rekap bulanan resmi</span></button>
+      <button onclick="location.href='jadwal.html'" class="btn bg-indigo-50 text-indigo-700 text-left">⏰ Jadwal & Dinas<br><span class="font-normal text-xs">Jam per jabatan, tugas luar</span></button>
+    </div></div>
+</div>
+
+<!-- ===== ABSENSI ===== -->
+<div id="t-att" class="tab space-y-3">
+  <h2 class="font-extrabold text-xl px-1 text-white sm:text-slate-800 hidden"></h2>
+  <div class="card space-y-3">
+    <div class="flex justify-between items-center"><h2 class="font-bold">🗂️ Log Absensi</h2><span id="attCount" class="text-xs text-slate-500"></span></div>
+    <div class="scroll-x" id="rng">
+      <button class="chip" data-r="today" onclick="setRange('today')">Hari ini</button><button class="chip" data-r="yest" onclick="setRange('yest')">Kemarin</button>
+      <button class="chip" data-r="week" onclick="setRange('week')">7 hari</button><button class="chip" data-r="month" onclick="setRange('month')">Bulan ini</button></div>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Dari</span><input id="fFrom" type="date" onchange="manualRange()"></div><div><span class="lbl">Sampai</span><input id="fTo" type="date" onchange="manualRange()"></div></div>
+    <input id="fQ" placeholder="🔍 Cari nama karyawan..." oninput="renderAtt()">
+    <div class="grid grid-cols-2 gap-2"><button onclick="exportCsv()" class="btn bg-emerald-600 text-white">⬇️ Export CSV</button>
+      <button onclick="location.href='laporan.html?m='+$('fFrom').value.slice(0,7)" class="btn bg-indigo-600 text-white">🖨️ Laporan Cetak</button></div>
+  </div>
+  <div id="attList" class="space-y-2"></div>
+</div>
+
+<!-- ===== PENGAJUAN ===== -->
+<div id="t-leave" class="tab space-y-3">
+  <div class="card"><h2 class="font-bold mb-2">📨 Pengajuan Izin & Cuti</h2>
+    <div class="scroll-x"><button class="chip on" data-f="pending" onclick="setLv('pending')">Menunggu</button><button class="chip" data-f="all" onclick="setLv('all')">Semua</button></div></div>
+  <div id="lvList" class="space-y-2"></div>
+</div>
+
+<!-- ===== KARYAWAN ===== -->
+<div id="t-emp" class="tab space-y-3">
+  <div class="card space-y-2"><h2 class="font-bold">👥 Data Karyawan</h2><input id="eQ" placeholder="🔍 Cari nama / jabatan..." oninput="renderEmp()">
+    <p class="text-xs text-slate-500">Ketuk karyawan untuk mengubah data atau jabatannya. Jabatan baru ditambahkan di menu Jadwal & Dinas.</p></div>
+  <div id="empList" class="space-y-2"></div>
+</div>
+
+<!-- ===== PENGATURAN ===== -->
+<div id="t-cfg" class="tab space-y-3">
+  <div class="card space-y-3"><h2 class="font-bold">⚙️ Lokasi Kantor</h2>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Latitude</span><input id="cLat" type="number" step="any"></div><div><span class="lbl">Longitude</span><input id="cLng" type="number" step="any"></div></div>
+    <div><span class="lbl">Radius absen (meter)</span><input id="cRad" type="number"></div>
+    <button onclick="myLoc()" class="btn w-full border-2 border-slate-200">📍 Ambil Lokasi Saya Saat Ini</button></div>
+  <div class="card space-y-3"><h2 class="font-bold">🕗 Jam Kerja Default</h2>
+    <p class="text-xs text-slate-500 bg-slate-50 rounded-lg p-2">Dipakai hanya jika jabatan karyawan belum punya jadwal. Jam per jabatan diatur di menu Jadwal & Dinas.</p>
+    <div class="grid grid-cols-3 gap-2"><div><span class="lbl">Masuk</span><input id="cIn" type="time"></div><div><span class="lbl">Pulang</span><input id="cOut" type="time"></div><div><span class="lbl">Toleransi (mnt)</span><input id="cTol" type="number"></div></div></div>
+  <button id="cSave" onclick="saveCfg()" class="btn w-full bg-indigo-600 text-white !py-3">Simpan Pengaturan</button>
+  <div class="card"><h2 class="font-bold mb-2">Menu Lainnya</h2><div class="grid grid-cols-2 gap-2 text-sm">
+    <button onclick="location.href='jadwal.html'" class="btn bg-indigo-50 text-indigo-700">⏰ Jadwal & Dinas</button>
+    <button onclick="location.href='laporan.html?m='+today().slice(0,7)" class="btn bg-indigo-50 text-indigo-700">✏️ Kop Laporan</button></div></div>
+</div>
 </main>
 
-<div id="modal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
-  <div class="bg-white rounded-xl p-4 max-w-md w-full max-h-full overflow-auto text-sm" onclick="event.stopPropagation()" id="mbody"></div>
-</div>
+<nav class="nav fixed bottom-0 inset-x-0 bg-white border-t flex z-30">
+  <button data-t="home" class="on" onclick="tab('home')">🏠<br>Ringkasan</button>
+  <button data-t="att" onclick="tab('att')">🗂️<br>Absensi</button>
+  <button data-t="leave" onclick="tab('leave')">📨<br>Pengajuan<span id="bdg" class="hidden absolute top-0 right-[22%] bg-rose-500 text-white rounded-full text-[10px] px-1.5 font-bold"></span></button>
+  <button data-t="emp" onclick="tab('emp')">👥<br>Karyawan</button>
+  <button data-t="cfg" onclick="tab('cfg')">⚙️<br>Atur</button>
+</nav>
+
+<div id="sheet" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center" onclick="closeSheet()">
+  <div id="sbody" class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-auto text-sm" onclick="event.stopPropagation()"></div></div>
+<div id="toast" class="hidden"></div>
 
 <script src="js/common.js"></script>
 <script>
-let rows = [];
+let AT = [], EM = [], POS = [], LV = [], lvF = 'pending', admin;
+const dAdd = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv', { timeZone: 'Asia/Jakarta' });
+const toast = (m, ok = true) => { const t = $('toast'); t.textContent = m; t.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-white text-sm font-semibold shadow-lg ' + (ok ? 'bg-emerald-600' : 'bg-rose-600'); setTimeout(() => t.classList.add('hidden'), 2800); };
+const tab = t => { document.querySelectorAll('.tab').forEach(e => e.classList.toggle('on', e.id === 't-' + t));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); scrollTo(0, 0); };
+const sheet = h => { $('sbody').innerHTML = h; $('sheet').classList.remove('hidden'); };
+const closeSheet = () => $('sheet').classList.add('hidden');
+const avatar = p => `<div class="av">${p?.avatar_path ? `<img src="${pubUrl(p.avatar_path)}" class="w-full h-full object-cover">` : esc((p?.full_name || '?').trim()[0]?.toUpperCase() || '?')}</div>`;
+const tt = x => x ? fmtTime(x).replace('.', ':') : '--:--';
+
 (async () => {
-  if (!await guard('admin')) return;
-  $('fFrom').value = $('fTo').value = today();
-  loadStats(); loadAtt(); loadLeaves(); loadCfg(); loadEmp();
+  admin = await guard('admin'); if (!admin) return;
+  $('hi').textContent = 'Halo, ' + (admin.full_name || 'Admin').split(' ')[0] + ' 👋';
+  $('dt').textContent = new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  loadHome(); setRange('today'); loadLeaves(); loadEmp(); loadCfg();
 })();
 
-async function loadStats() {
+async function loadHome() {
   const t = today();
   const [u, a, l] = await Promise.all([
-    sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'user'),
-    sb.from('attendances').select('status').eq('work_date', t),
-    sb.from('leaves').select('user_id').eq('status', 'Disetujui').lte('start_date', t).gte('end_date', t)
-  ]);
-  const hadir = (a.data || []).length, izin = new Set((l.data || []).map(x => x.user_id)).size;
-  $('sH').textContent = hadir;
-  $('sT').textContent = (a.data || []).filter(x => x.status === 'Terlambat').length;
-  $('sI').textContent = izin;
-  $('sB').textContent = Math.max(0, (u.count || 0) - hadir - izin);
+    sb.from('profiles').select('id,full_name,jabatan,avatar_path').eq('role', 'user').order('full_name'),
+    sb.from('attendances').select('user_id,status').eq('work_date', t),
+    sb.from('leaves').select('user_id').eq('status', 'Disetujui').lte('start_date', t).gte('end_date', t)]);
+  const present = new Set((a.data || []).map(x => x.user_id)), onl = new Set((l.data || []).map(x => x.user_id));
+  const absent = (u.data || []).filter(x => !present.has(x.id) && !onl.has(x.id));
+  $('sH').textContent = present.size; $('sT').textContent = (a.data || []).filter(x => x.status === 'Terlambat').length;
+  $('sI').textContent = onl.size; $('sB').textContent = absent.length;
+  $('absList').innerHTML = absent.map(x => `<div class="flex items-center gap-3">${avatar(x)}<div><b>${esc(x.full_name)}</b><br><span class="text-xs text-slate-500">${esc(x.jabatan || 'Jabatan belum diatur')}</span></div></div>`).join('')
+    || '<p class="text-emerald-600 font-semibold">Semua karyawan sudah absen atau izin 🎉</p>';
 }
 
+/* ===== Absensi ===== */
+function setRange(k) {
+  const t = today(), r = { today: [t, t], yest: [dAdd(-1), dAdd(-1)], week: [dAdd(-6), t], month: [t.slice(0, 8) + '01', t] }[k];
+  $('fFrom').value = r[0]; $('fTo').value = r[1];
+  document.querySelectorAll('#rng .chip').forEach(c => c.classList.toggle('on', c.dataset.r === k)); loadAtt();
+}
+function manualRange() { document.querySelectorAll('#rng .chip').forEach(c => c.classList.remove('on')); loadAtt(); }
 async function loadAtt() {
-  let q = sb.from('attendances').select('*, profiles(full_name,email)').order('work_date', { ascending: false }).order('check_in', { ascending: false });
-  if ($('fFrom').value) q = q.gte('work_date', $('fFrom').value);
-  if ($('fTo').value) q = q.lte('work_date', $('fTo').value);
-  const { data, error } = await q; if (error) return alert(error.message);
-  const k = $('fQ').value.toLowerCase();
-  rows = (data || []).filter(r => (r.profiles?.full_name || '').toLowerCase().includes(k));
-  $('tb').innerHTML = rows.map((r, i) => `<tr class="border-t cursor-pointer hover:bg-slate-50" onclick="detail(${i})">
-    <td class="p-2">${fmtDate(r.work_date)}</td><td>${esc(r.profiles?.full_name)}</td><td>${fmtTime(r.check_in)}</td><td>${fmtTime(r.check_out)}</td>
-    <td class="${r.status === 'Terlambat' ? 'text-red-600' : 'text-green-600'}">${r.status}${r.late_minutes ? ' (' + r.late_minutes + 'm)' : ''}</td></tr>`).join('')
-    || '<tr><td colspan="5" class="p-3 text-slate-400">Tidak ada data</td></tr>';
+  $('attList').innerHTML = '<p class="text-center text-slate-400 py-6">Memuat...</p>';
+  const { data, error } = await sb.from('attendances').select('*,profiles(full_name,jabatan,avatar_path,email)')
+    .gte('work_date', $('fFrom').value).lte('work_date', $('fTo').value).order('work_date', { ascending: false }).order('check_in', { ascending: false });
+  if (error) return toast(error.message, false);
+  AT = data || []; renderAtt();
 }
-
+function renderAtt() {
+  const k = $('fQ').value.toLowerCase(), rows = AT.map((r, i) => [r, i]).filter(([r]) => (r.profiles?.full_name || '').toLowerCase().includes(k));
+  $('attCount').textContent = rows.length + ' data';
+  $('attList').innerHTML = rows.map(([r, i]) => { const late = r.status === 'Terlambat', dn = r.location_name && r.location_name !== 'Kantor';
+    return `<button onclick="detail(${i})" class="card w-full text-left flex items-center gap-3 !p-3">${avatar(r.profiles)}
+      <div class="flex-1 min-w-0"><p class="font-bold truncate">${esc(r.profiles?.full_name)}</p>
+        <p class="text-xs text-slate-500">${fmtDate(r.work_date)} • ${esc(r.profiles?.jabatan || '-')}${dn ? ' • 📌 ' + esc(r.location_name) : ''}</p>
+        <p class="text-sm font-mono">${tt(r.check_in)} → ${tt(r.check_out)}</p></div>
+      <span class="pill ${late ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-700'}">${late ? 'Telat ' + r.late_minutes + 'm' : 'Tepat Waktu'}</span></button>`; }).join('')
+    || '<div class="card text-center text-slate-400 py-8"><div class="text-3xl">🗓️</div>Tidak ada data pada rentang ini</div>';
+}
 function detail(i) {
-  const r = rows[i];
-  const blk = (t, time, ph, la, ln) => ph ? `<div class="mb-3"><b>${t}</b> ${fmtTime(time)}<img src="${pubUrl(ph)}" class="rounded mt-1 w-full">
-    <a class="text-blue-600 underline" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${la},${ln}">📍 ${la?.toFixed(6)}, ${ln?.toFixed(6)}</a></div>` : '';
-  $('mbody').innerHTML = `<h3 class="font-bold mb-2">${esc(r.profiles?.full_name)} — ${fmtDate(r.work_date)}</h3>
+  const r = AT[i], blk = (t, time, ph, la, ln) => ph ? `<div class="mb-3"><p class="font-bold">${t} • ${tt(time)}</p><img src="${pubUrl(ph)}" class="rounded-xl mt-1 w-full">
+    <a class="text-indigo-600 underline text-xs" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${la},${ln}">📍 Lihat di peta (${la?.toFixed(5)}, ${ln?.toFixed(5)})</a></div>` : '';
+  sheet(`<div class="flex items-center gap-3 mb-3">${avatar(r.profiles)}<div><b class="text-base">${esc(r.profiles?.full_name)}</b><br><span class="text-slate-500">${fmtDate(r.work_date)} • ${esc(r.location_name || 'Kantor')}</span></div></div>
+    <p class="text-xs bg-slate-50 rounded-lg p-2 mb-3">Jadwal: ${(r.work_start || '-').slice(0, 5)} – ${(r.work_end || '-').slice(0, 5)} • Status: <b>${r.status}${r.late_minutes ? ' (' + r.late_minutes + ' mnt)' : ''}</b></p>
     ${blk('Masuk', r.check_in, r.check_in_photo, r.check_in_lat, r.check_in_lng)}${blk('Pulang', r.check_out, r.check_out_photo, r.check_out_lat, r.check_out_lng)}
-    <button class="w-full border rounded p-2" onclick="$('modal').classList.add('hidden')">Tutup</button>`;
-  $('modal').classList.remove('hidden');
+    <button onclick="closeSheet()" class="btn w-full border-2 border-slate-200">Tutup</button>`);
 }
-
 function exportCsv() {
-  const h = ['Tanggal', 'Nama', 'Email', 'Jam Masuk', 'Jam Pulang', 'Status', 'Menit Terlambat', 'Lat Masuk', 'Lng Masuk'];
-  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = rows.map(r => [r.work_date, r.profiles?.full_name, r.profiles?.email, fmtTime(r.check_in), fmtTime(r.check_out), r.status, r.late_minutes, r.check_in_lat, r.check_in_lng].map(q).join(','));
-  const blob = new Blob(['\ufeff' + [h.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `absensi_${$('fFrom').value}_${$('fTo').value}.csv`; a.click();
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, k = $('fQ').value.toLowerCase();
+  const rows = AT.filter(r => (r.profiles?.full_name || '').toLowerCase().includes(k));
+  if (!rows.length) return toast('Tidak ada data untuk diekspor', false);
+  const h = ['Tanggal', 'Nama', 'Jabatan', 'Email', 'Jam Masuk', 'Jam Pulang', 'Status', 'Menit Terlambat', 'Lokasi', 'Lat Masuk', 'Lng Masuk'];
+  const lines = rows.map(r => [r.work_date, r.profiles?.full_name, r.profiles?.jabatan, r.profiles?.email, tt(r.check_in), tt(r.check_out), r.status, r.late_minutes, r.location_name || 'Kantor', r.check_in_lat, r.check_in_lng].map(q).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [h.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `absensi_${$('fFrom').value}_${$('fTo').value}.csv`; a.click(); toast('File CSV diunduh');
 }
 
+/* ===== Pengajuan ===== */
+function setLv(f) { lvF = f; document.querySelectorAll('[data-f]').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderLv(); }
 async function loadLeaves() {
-  const { data } = await sb.from('leaves').select('*, profiles(full_name)').order('created_at', { ascending: false });
-  const c = { Pending: 'text-yellow-600', Disetujui: 'text-green-600', Ditolak: 'text-red-600' };
-  $('lv').innerHTML = (data || []).map(x => `<div class="border rounded-lg p-3">
-    <b>${esc(x.profiles?.full_name)}</b> • ${x.type} • ${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}
-    <span class="float-right font-semibold ${c[x.status]}">${x.status}</span>
-    <p class="text-slate-600">${esc(x.reason)}</p>
-    ${x.proof_path ? `<a class="text-blue-600 underline" target="_blank" rel="noopener" href="${pubUrl(x.proof_path)}">Lihat bukti</a>` : ''}
-    ${x.status === 'Pending' ? `<div class="mt-2 flex gap-2"><button onclick="setLeave('${x.id}','Disetujui')" class="bg-green-600 text-white px-3 py-1 rounded">Setujui</button>
-    <button onclick="setLeave('${x.id}','Ditolak')" class="bg-red-600 text-white px-3 py-1 rounded">Tolak</button></div>` : ''}</div>`).join('') || '<p class="text-slate-400">Belum ada pengajuan</p>';
+  const { data } = await sb.from('leaves').select('*,profiles(full_name,jabatan,avatar_path)').order('created_at', { ascending: false });
+  LV = data || []; const n = LV.filter(x => x.status === 'Pending').length;
+  $('bdg').textContent = n; $('bdg').classList.toggle('hidden', !n);
+  $('pendCard').classList.toggle('hidden', !n); $('pendTxt').textContent = n + ' pengajuan izin/cuti baru'; renderLv();
+}
+function renderLv() {
+  const c = { Pending: 'bg-amber-100 text-amber-700', Disetujui: 'bg-emerald-100 text-emerald-700', Ditolak: 'bg-rose-100 text-rose-600' };
+  const rows = LV.filter(x => lvF === 'all' || x.status === 'Pending');
+  $('lvList').innerHTML = rows.map(x => { const d = Math.round((new Date(x.end_date) - new Date(x.start_date)) / 864e5) + 1;
+    return `<div class="card space-y-2"><div class="flex items-center gap-3">${avatar(x.profiles)}<div class="flex-1 min-w-0"><b class="block truncate">${esc(x.profiles?.full_name)}</b>
+      <span class="text-xs text-slate-500">${x.type} • ${d} hari • ${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}</span></div><span class="pill ${c[x.status]}">${x.status}</span></div>
+      <p class="bg-slate-50 rounded-lg p-2">${esc(x.reason)}</p>${x.proof_path ? `<a class="text-indigo-600 underline text-xs" target="_blank" rel="noopener" href="${pubUrl(x.proof_path)}">📎 Lihat bukti</a>` : ''}
+      ${x.status === 'Pending' ? `<div class="grid grid-cols-2 gap-2"><button onclick="setLeave('${x.id}','Disetujui')" class="btn bg-emerald-600 text-white">✓ Setujui</button><button onclick="setLeave('${x.id}','Ditolak')" class="btn bg-rose-100 text-rose-600">✕ Tolak</button></div>` : ''}</div>`; }).join('')
+    || `<div class="card text-center text-slate-400 py-8"><div class="text-3xl">${lvF === 'pending' ? '🎉' : '📭'}</div>${lvF === 'pending' ? 'Tidak ada pengajuan yang menunggu' : 'Belum ada pengajuan'}</div>`;
 }
 async function setLeave(id, status) {
+  if (!confirm(status === 'Disetujui' ? 'Setujui pengajuan ini?' : 'Tolak pengajuan ini?')) return;
   const { error } = await sb.from('leaves').update({ status }).eq('id', id);
-  if (error) return alert(error.message);
-  loadLeaves(); loadStats();
+  if (error) return toast(error.message, false);
+  toast('Pengajuan ' + status.toLowerCase()); loadLeaves(); loadHome();
 }
 
+/* ===== Karyawan ===== */
+async function loadEmp() {
+  const [ps, pr] = await Promise.all([sb.from('positions').select('name').order('name'), sb.from('profiles').select('*').order('full_name')]);
+  POS = (ps.data || []).map(x => x.name); EM = pr.data || []; renderEmp();
+}
+function renderEmp() {
+  const k = $('eQ').value.toLowerCase();
+  $('empList').innerHTML = EM.map((p, i) => [p, i]).filter(([p]) => (p.full_name + ' ' + (p.jabatan || '')).toLowerCase().includes(k)).map(([p, i]) =>
+    `<button onclick="editEmp(${i})" class="card w-full text-left flex items-center gap-3 !p-3">${avatar(p)}<div class="flex-1 min-w-0"><b class="block truncate">${esc(p.full_name)}${p.role === 'admin' ? ' 🛡️' : ''}</b>
+      <span class="text-xs text-slate-500">${esc(p.employee_no || 'No. pegawai -')} • ${esc(p.phone || 'HP -')}</span></div>
+      <span class="pill ${p.jabatan ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${esc(p.jabatan || 'Belum diatur')}</span></button>`).join('')
+    || '<div class="card text-center text-slate-400 py-8">Karyawan tidak ditemukan</div>';
+}
+function editEmp(i) {
+  const p = EM[i], f = (id, l, v, t = 'text') => `<div><span class="lbl">${l}</span><input id="${id}" type="${t}" value="${esc(v || '')}"></div>`;
+  const opt = (arr, cur) => arr.map(j => `<option ${cur === j ? 'selected' : ''}>${esc(j)}</option>`).join('');
+  sheet(`<h3 class="font-extrabold text-base mb-1">Ubah Data Karyawan</h3><p class="text-xs text-slate-500 mb-3">Email: ${esc(p.email)} (diubah oleh pemilik akun)</p><div class="space-y-3">
+    ${f('eN', 'Nama Lengkap', p.full_name)}${f('eNo', 'Nomor Pegawai', p.employee_no)}
+    <div><span class="lbl">Jabatan (menentukan jadwal kerja)</span><select id="eJ"><option value="">- Belum diatur -</option>${opt(POS, p.jabatan)}</select></div>
+    ${f('eP', 'Nomor HP', p.phone, 'tel')}${f('eA', 'Alamat', p.address)}
+    <div class="grid grid-cols-2 gap-2">${f('eB', 'Tempat Lahir', p.birth_place)}${f('eD', 'Tanggal Lahir', p.birth_date, 'date')}</div>
+    <div><span class="lbl">Jenis Kelamin</span><select id="eG"><option value="">-</option>${opt(['Laki-laki', 'Perempuan'], p.gender)}</select></div></div>
+    <div class="grid grid-cols-2 gap-2 mt-4"><button onclick="closeSheet()" class="btn border-2 border-slate-200">Batal</button><button id="eSave" onclick="saveEmp('${p.id}')" class="btn bg-indigo-600 text-white">Simpan</button></div>`);
+}
+async function saveEmp(id) {
+  const b = $('eSave'); b.disabled = true; b.textContent = 'Menyimpan...';
+  const { error } = await sb.from('profiles').update({ full_name: $('eN').value.trim(), employee_no: $('eNo').value.trim(), jabatan: $('eJ').value || null,
+    phone: $('eP').value.trim(), address: $('eA').value.trim(), birth_place: $('eB').value.trim(), birth_date: $('eD').value || null, gender: $('eG').value || null }).eq('id', id);
+  if (error) { b.disabled = false; b.textContent = 'Simpan'; return toast(error.message, false); }
+  closeSheet(); toast('Data karyawan tersimpan'); loadEmp(); loadHome();
+}
+
+/* ===== Pengaturan ===== */
 async function loadCfg() {
-  const { data: s } = await sb.from('office_settings').select('*').single();
+  const { data: s } = await sb.from('office_settings').select('*').single(); if (!s) return;
   $('cLat').value = s.office_lat; $('cLng').value = s.office_lng; $('cRad').value = s.radius_m; $('cTol').value = s.late_tolerance_min;
   $('cIn').value = s.work_start.slice(0, 5); $('cOut').value = s.work_end.slice(0, 5);
 }
 function myLoc() {
-  navigator.geolocation.getCurrentPosition(p => { $('cLat').value = p.coords.latitude; $('cLng').value = p.coords.longitude; },
-    e => alert('Gagal mengambil lokasi: ' + e.message), { enableHighAccuracy: true });
+  toast('Mengambil lokasi...');
+  navigator.geolocation.getCurrentPosition(p => { $('cLat').value = p.coords.latitude; $('cLng').value = p.coords.longitude; toast('Lokasi diambil. Jangan lupa Simpan'); },
+    e => toast('Gagal mengambil lokasi: ' + e.message, false), { enableHighAccuracy: true });
 }
 async function saveCfg() {
-  const { error } = await sb.from('office_settings').update({
-    office_lat: +$('cLat').value, office_lng: +$('cLng').value, radius_m: +$('cRad').value,
-    late_tolerance_min: +$('cTol').value, work_start: $('cIn').value, work_end: $('cOut').value
-  }).eq('id', 1);
-  alert(error ? error.message : 'Pengaturan tersimpan');
-}
-let emps = [], POS = [];
-async function loadEmp() {
-  const { data: ps } = await sb.from('positions').select('name').order('name'); POS = (ps || []).map(x => x.name);
-  const { data } = await sb.from('profiles').select('*').order('full_name');
-  emps = data || [];
-  $('empTb').innerHTML = emps.map((p, i) => `<tr class="border-t"><td class="p-2">${esc(p.full_name)}${p.role === 'admin' ? ' 🛡️' : ''}</td>
-    <td>${esc(p.jabatan || '-')}</td><td>${esc(p.employee_no || '-')}</td><td>${esc(p.phone || '-')}</td>
-    <td><button onclick="editEmp(${i})" class="text-blue-600 font-semibold">Edit</button></td></tr>`).join('');
-}
-function editEmp(i) {
-  const p = emps[i], f = (id, l, v, t = 'text') => `<label class="block mb-2"><span class="text-xs font-semibold text-slate-500">${l}</span><input id="${id}" type="${t}" value="${esc(v || '')}" class="w-full border rounded p-2"></label>`;
-  $('mbody').innerHTML = `<h3 class="font-bold mb-2">Edit ${esc(p.full_name)}</h3>
-    <p class="text-xs text-slate-500 mb-2">Email: ${esc(p.email)} (diubah oleh pemilik akun)</p>
-    ${f('eN', 'Nama Lengkap', p.full_name)}${f('eNo', 'Nomor Pegawai', p.employee_no)}
-    <label class="block mb-2"><span class="text-xs font-semibold text-slate-500">Jabatan</span><select id="eJ" class="w-full border rounded p-2">
-      ${['', ...POS].map(j => `<option ${p.jabatan === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
-    ${f('eP', 'Nomor HP', p.phone, 'tel')}${f('eA', 'Alamat', p.address)}${f('eB', 'Tempat Lahir', p.birth_place)}${f('eD', 'Tanggal Lahir', p.birth_date, 'date')}
-    <label class="block mb-3"><span class="text-xs font-semibold text-slate-500">Jenis Kelamin</span><select id="eG" class="w-full border rounded p-2">
-      ${['', 'Laki-laki', 'Perempuan'].map(j => `<option ${p.gender === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
-    <div class="flex gap-2"><button onclick="saveEmp('${p.id}')" class="flex-1 bg-blue-600 text-white rounded p-2">Simpan</button>
-    <button onclick="$('modal').classList.add('hidden')" class="flex-1 border rounded p-2">Batal</button></div>`;
-  $('modal').classList.remove('hidden');
-}
-async function saveEmp(id) {
-  const { error } = await sb.from('profiles').update({ full_name: $('eN').value.trim(), employee_no: $('eNo').value.trim(), jabatan: $('eJ').value || null,
-    phone: $('eP').value.trim(), address: $('eA').value.trim(), birth_place: $('eB').value.trim(), birth_date: $('eD').value || null, gender: $('eG').value || null }).eq('id', id);
-  if (error) return alert(error.message);
-  $('modal').classList.add('hidden'); loadEmp();
+  const b = $('cSave'); b.disabled = true;
+  const { error } = await sb.from('office_settings').update({ office_lat: +$('cLat').value, office_lng: +$('cLng').value, radius_m: +$('cRad').value,
+    late_tolerance_min: +$('cTol').value || 0, work_start: $('cIn').value, work_end: $('cOut').value }).eq('id', 1);
+  b.disabled = false; toast(error ? error.message : 'Pengaturan tersimpan', !error);
 }
 </script>
 </body>
