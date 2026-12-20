@@ -13,6 +13,10 @@
   <button onclick="location.href='admin.html'" class="bg-slate-700 px-3 py-1 rounded">← Dashboard</button>
 </header>
 <main class="p-4 space-y-4 max-w-4xl mx-auto">
+<section class="bg-white rounded-2xl shadow p-4"><h2 class="font-bold text-base mb-1">Daftar Jabatan</h2>
+<p class="text-xs text-slate-500 mb-3">Jabatan ini muncul saat karyawan mendaftar dan di profil. Mengganti nama ikut memperbarui karyawan dan jadwalnya. Jabatan yang masih dipakai karyawan tidak bisa dihapus.</p>
+<div id="pl" class="flex flex-wrap gap-2 mb-3"></div>
+<div class="flex gap-2"><input id="pN" placeholder="Jabatan baru, mis. Satpam" class="flex-1 border rounded p-2"><button onclick="addPos()" class="bg-blue-600 text-white px-4 rounded font-semibold">Tambah</button></div></section>
 
 <section class="bg-white rounded-2xl shadow p-4">
   <h2 class="font-bold text-base mb-1">Jam Kerja per Jabatan</h2>
@@ -50,7 +54,7 @@
 
 <script src="js/common.js"></script>
 <script>
-const J = ['Guru', 'Admin', 'Kebersihan'], HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+let J = []; const HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 (async () => {
   if (!await guard('admin')) return;
   const { data: u } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name');
@@ -60,6 +64,8 @@ const J = ['Guru', 'Admin', 'Kebersihan'], HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Ju
 })();
 
 async function loadSch() {
+  const { data: ps } = await sb.from('positions').select('name').order('name'); J = (ps || []).map(x => x.name);
+  $('pl').innerHTML = J.map(j => `<span class="bg-slate-100 rounded-full px-3 py-1">${esc(j)} <button onclick="renPos('${j}')">✏️</button> <button onclick="delPos('${j}')">🗑️</button></span>`).join('') || '<span class="text-slate-400">Belum ada jabatan</span>';
   const { data } = await sb.from('job_schedules').select('*');
   const m = Object.fromEntries((data || []).map(x => [x.jabatan, x]));
   $('sch').innerHTML = J.map(j => { const x = m[j] || { work_start: '08:00', work_end: '17:00', late_tolerance_min: 0, work_days: [1, 2, 3, 4, 5] };
@@ -80,6 +86,28 @@ async function saveSch(j) {
   alert(error ? error.message : `Jadwal ${j} tersimpan`);
 }
 
+const okName = n => /^[\p{L}\p{N} .&\/-]{2,40}$/u.test(n);
+async function addPos() {
+  const n = $('pN').value.trim().replace(/\s+/g, ' ');
+  if (!okName(n)) return alert('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)');
+  const { error } = await sb.from('positions').insert({ name: n });
+  if (error) return alert(error.code === '23505' ? 'Jabatan sudah ada' : error.message);
+  $('pN').value = ''; loadSch();
+}
+async function renPos(old) {
+  const n = (prompt('Nama baru untuk jabatan "' + old + '":', old) || '').trim().replace(/\s+/g, ' ');
+  if (!n || n === old) return;
+  if (!okName(n)) return alert('Nama jabatan 2–40 karakter (huruf, angka, spasi, . & / -)');
+  const { error } = await sb.from('positions').update({ name: n }).eq('name', old);
+  if (error) return alert(error.code === '23505' ? 'Nama jabatan sudah ada' : error.message);
+  loadSch();
+}
+async function delPos(n) {
+  if (!confirm('Hapus jabatan "' + n + '" beserta jadwalnya?')) return;
+  const { error } = await sb.from('positions').delete().eq('name', n);
+  if (error) return alert(error.code === '23503' ? 'Jabatan masih dipakai karyawan. Pindahkan karyawannya ke jabatan lain dulu.' : error.message);
+  loadSch();
+}
 function myLoc() {
   navigator.geolocation.getCurrentPosition(p => { $('dLat').value = p.coords.latitude; $('dLng').value = p.coords.longitude; },
     e => alert('Gagal mengambil lokasi: ' + e.message), { enableHighAccuracy: true });

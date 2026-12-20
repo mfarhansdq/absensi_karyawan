@@ -85,7 +85,7 @@
   <label><span class="lb">Nama Lengkap</span><input id="pName" class="w-full border rounded-lg p-2"></label>
   <label><span class="lb">Nomor Pegawai</span><input id="pNo" class="w-full border rounded-lg p-2"></label>
   <label><span class="lb">Jabatan <i id="jbNote" class="font-normal"></i></span>
-    <select id="pJab" class="w-full border rounded-lg p-2 bg-slate-50"><option value="">-</option><option>Guru</option><option>Admin</option><option>Kebersihan</option></select></label>
+    <select id="pJab" class="w-full border rounded-lg p-2 bg-slate-50"><option value="">-</option></select></label>
   <label><span class="lb">Nomor HP</span><input id="pPhone" type="tel" class="w-full border rounded-lg p-2"></label>
   <label><span class="lb">Email (perubahan perlu konfirmasi lewat email baru)</span><input id="pEmail" type="email" class="w-full border rounded-lg p-2"></label>
   <label><span class="lb">Alamat</span><textarea id="pAddr" rows="2" class="w-full border rounded-lg p-2"></textarea></label>
@@ -121,6 +121,8 @@ const show = t => {
 
 (async () => {
   me = await guard('user'); if (!me) return;
+  const { data: ps } = await sb.from('positions').select('name').order('name');
+  $('pJab').innerHTML = '<option value="">-</option>' + (ps || []).map(x => `<option>${esc(x.name)}</option>`).join('');
   paint(); fillForm();
   const t = today();
   const [s, j, d] = await Promise.all([
