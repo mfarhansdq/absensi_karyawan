@@ -1,4 +1,4 @@
-# 📍 Absensi Karyawan — Aplikasi Web Absensi Berbasis Lokasi & Selfie
+# Aplikasi Web Absensi Berbasis Lokasi & Selfie
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
