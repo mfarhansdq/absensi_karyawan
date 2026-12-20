@@ -4,299 +4,354 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Absensi Karyawan</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<link rel="stylesheet" href="css/style.css">
 <style>
-.tab{display:none}.tab.on{display:block}
-.card{background:#fff;border-radius:1.5rem;box-shadow:0 10px 30px -12px rgba(30,41,99,.25);padding:1.1rem}
-.nav button{flex:1;padding:.6rem 0;font-size:.7rem;color:#94a3b8}.nav button.on{color:#2563eb}
-.lb{font-size:.75rem;color:#64748b;font-weight:600;display:block}
-#chips::-webkit-scrollbar{display:none}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#eef2f9}
+.tab{display:none}.tab.on{display:block;animation:up .35s both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:#fff;border-radius:1.5rem;box-shadow:0 10px 30px -14px rgba(30,41,99,.3);padding:1.1rem}
+.nav button{flex:1;padding:.55rem 0 .45rem;font-size:.68rem;color:#94a3b8}.nav button.on{color:#2563eb;font-weight:700}
+.fab{margin-top:-1.6rem;color:#2563eb!important;font-weight:700}.fab span{display:flex;width:3.6rem;height:3.6rem;margin:0 auto .1rem;border-radius:999px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:1.5rem;align-items:center;justify-content:center;box-shadow:0 10px 20px -6px rgba(79,70,229,.7);border:4px solid #fff}
+.chip{padding:.45rem 1.1rem;border-radius:999px;font-size:.82rem;font-weight:600;background:#fff;color:#475569;box-shadow:0 1px 3px rgba(0,0,0,.08);white-space:nowrap;flex-shrink:0}.chip.on{background:#2563eb;color:#fff}
+.lbl{font-size:.72rem;font-weight:600;color:#64748b;display:block;margin-bottom:2px}
+input,select,textarea{border:1.5px solid #e2e8f0;border-radius:.8rem;padding:.65rem .8rem;width:100%;background:#fff;font-size:.9rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.btn{border-radius:.9rem;padding:.7rem 1rem;font-weight:700;font-size:.9rem;transition:transform .15s}.btn:active:not(:disabled){transform:scale(.96)}.btn:disabled{opacity:.4}
+.pill{font-size:.7rem;font-weight:700;padding:.3rem .7rem;border-radius:999px;white-space:nowrap}
+.scroll-x{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+.sec{font-size:.78rem;font-weight:800;color:#2563eb;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem}
 </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-24">
-<div class="h-44 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-b-[2rem]"></div>
-<main class="max-w-lg mx-auto px-4 -mt-32 space-y-4">
+<body class="pb-28">
+<div class="h-48 bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 rounded-b-[2rem] px-5 pt-5 text-white">
+  <p id="greet" class="text-sm opacity-80"></p><p id="gname" class="text-xl font-extrabold"></p>
+</div>
+<main class="max-w-lg mx-auto px-4 -mt-28 space-y-4">
 
+<!-- ===== BERANDA ===== -->
 <div id="t-home" class="tab on space-y-4">
   <div class="card">
     <div class="flex gap-3 items-center">
       <div id="av" class="w-16 h-16 rounded-2xl bg-blue-600 text-white text-2xl font-bold flex items-center justify-center overflow-hidden shrink-0"></div>
-      <div class="flex-1 min-w-0"><p id="nm" class="font-extrabold text-lg leading-tight"></p><p id="jb" class="text-sm text-slate-500"></p></div>
-      <span id="badge" class="text-xs font-semibold px-3 py-2 rounded-full bg-slate-100 text-slate-500">Belum Hadir</span>
+      <div class="flex-1 min-w-0"><p id="nm" class="font-extrabold text-lg leading-tight truncate"></p><p id="jb" class="text-sm text-slate-500"></p></div>
+      <span id="badge" class="pill bg-slate-100 text-slate-500">Belum Hadir</span>
     </div>
     <hr class="my-4 border-dashed">
     <div class="flex justify-between items-end">
-      <div><p id="clk" class="font-extrabold text-emerald-900"></p><p id="tgl" class="text-xs text-slate-500"></p></div>
-      <div class="text-sm text-right text-slate-500"><p>Masuk: <b id="tIn">--:--</b></p><p>Keluar: <b id="tOut">--:--</b></p></div>
+      <div><p id="clk" class="text-4xl font-extrabold text-slate-800 tabular-nums">--:--:--</p><p id="tgl" class="text-xs text-slate-500 mt-1"></p></div>
+      <div class="text-sm text-right"><p class="text-slate-500">Masuk <b id="tIn" class="text-slate-800">--:--</b></p><p class="text-slate-500">Pulang <b id="tOut" class="text-slate-800">--:--</b></p></div>
     </div>
-    <div class="text-center mt-3"><p id="jarak" class="font-semibold">Mencari lokasi GPS...</p><p id="dinasInfo" class="text-xs text-indigo-600 font-semibold mt-1"></p></div>
-    <div class="grid grid-cols-2 gap-3 mt-4">
-      <button id="bIn" disabled onclick="act('in')" class="text-white rounded-xl font-semibold disabled:opacity-40">Absen Masuk</button>
-      <button id="bOut" disabled onclick="act('out')" class="text-white rounded-xl font-semibold disabled:opacity-40">Absen Pulang</button>
+    <div id="hint" class="mt-4 rounded-xl p-3 text-sm flex gap-2 items-start bg-slate-50 text-slate-600"><span class="text-xl">🛰️</span><span>Mencari lokasi Anda…</span></div>
+    <div class="flex items-center justify-between gap-2 mt-3"><p id="jarak" class="text-xs font-semibold text-slate-500">Menunggu GPS…</p><button id="gpsBtn" onclick="startGps()" class="hidden text-xs font-bold text-blue-600">↻ Coba lagi</button></div>
+    <p id="dinasInfo" class="text-xs text-indigo-600 font-semibold mt-1"></p>
+    <div id="absenBtns" class="grid grid-cols-2 gap-3 mt-4">
+      <button id="bIn" disabled onclick="act('in')" class="btn text-white bg-gradient-to-br from-emerald-500 to-emerald-700 shadow-lg shadow-emerald-500/30">Absen Masuk</button>
+      <button id="bOut" disabled onclick="act('out')" class="btn text-white bg-gradient-to-br from-orange-400 to-orange-600 shadow-lg shadow-orange-500/30">Absen Pulang</button>
     </div>
   </div>
-  <h2 class="font-bold px-1">Jam Kerja Hari Ini</h2>
+  <div id="pendBar" class="hidden card !p-3 bg-amber-50 border border-amber-200 flex items-center gap-3 text-sm"><span class="text-xl">⏳</span><span id="pendTxt" class="flex-1"></span><button onclick="show('leave')" class="text-amber-700 font-bold">Lihat</button></div>
   <div class="card">
-    <div class="flex justify-between items-center"><div><p id="hari" class="font-bold text-lg"></p><p id="jam" class="text-sm text-slate-500"></p></div>
-      <span id="badge2" class="text-xs font-semibold px-3 py-2 rounded-full bg-slate-100 text-slate-500">Belum Absen</span></div>
-    <div class="h-2 rounded-full bg-slate-100 mt-4 overflow-hidden"><div id="bar" class="h-full bg-blue-500 transition-all" style="width:0"></div></div>
+    <div class="flex justify-between items-center"><div><p class="sec !mb-0">Jam Kerja Hari Ini</p><p id="hari" class="font-extrabold text-lg"></p><p id="jam" class="text-sm text-slate-500"></p></div>
+      <span id="badge2" class="pill bg-slate-100 text-slate-500">Belum Absen</span></div>
+    <div class="h-2.5 rounded-full bg-slate-100 mt-4 overflow-hidden"><div id="bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all" style="width:0"></div></div>
     <div class="flex justify-between text-xs text-slate-400 mt-1"><span id="jS">--:--</span><span id="jE">--:--</span></div>
   </div>
-  <h2 class="font-bold px-1">Rekap Bulan Ini</h2>
-  <div class="card grid grid-cols-3 gap-2 text-center text-sm">
-    <div class="bg-emerald-50 rounded-lg p-2"><b id="rH" class="text-xl block">0</b>Hadir</div>
-    <div class="bg-rose-50 rounded-lg p-2"><b id="rT" class="text-xl block">0</b>Terlambat</div>
-    <div class="bg-sky-50 rounded-lg p-2"><b id="rI" class="text-xl block">0</b>Izin/Cuti</div>
-  </div>
+  <div class="card"><div class="flex justify-between items-center mb-3"><p class="sec !mb-0">Rekap Bulan Ini</p><button onclick="show('log')" class="text-xs font-bold text-blue-600">Lihat detail →</button></div>
+    <div class="grid grid-cols-3 gap-2 text-center text-sm">
+      <div class="bg-emerald-50 rounded-xl p-3"><b id="rH" class="text-2xl text-emerald-600 block">0</b>Hadir</div>
+      <div class="bg-rose-50 rounded-xl p-3"><b id="rT" class="text-2xl text-rose-500 block">0</b>Terlambat</div>
+      <div class="bg-sky-50 rounded-xl p-3"><b id="rI" class="text-2xl text-sky-600 block">0</b>Izin/Cuti</div></div></div>
 </div>
 
-<div id="t-log" class="tab space-y-4">
-  <h2 class="font-extrabold text-xl px-1">Kehadiran</h2>
-  <div id="chips" class="flex gap-2 overflow-x-auto pb-1"></div>
+<!-- ===== KEHADIRAN ===== -->
+<div id="t-log" class="tab space-y-3">
+  <div class="flex items-center justify-between px-1 pt-1 text-white"><h2 class="font-extrabold text-xl">Kehadiran</h2>
+    <div class="flex items-center gap-2 text-sm font-bold"><button onclick="pickYear(-1)" class="px-2">◀</button><span id="yr"></span><button onclick="pickYear(1)" class="px-2">▶</button></div></div>
+  <div id="chips" class="scroll-x pb-1"></div>
   <div class="grid grid-cols-4 gap-2 text-center">
-    <div class="card !p-3"><b id="kH" class="text-xl text-emerald-500 block">0</b><span class="text-xs text-slate-500">Hadir</span></div>
-    <div class="card !p-3"><b id="kI" class="text-xl text-amber-500 block">0</b><span class="text-xs text-slate-500">Izin</span></div>
-    <div class="card !p-3"><b id="kC" class="text-xl text-violet-500 block">0</b><span class="text-xs text-slate-500">Cuti</span></div>
-    <div class="card !p-3"><b id="kT" class="text-xl text-orange-500 block">0</b><span class="text-xs text-slate-500">Total Absen</span></div>
+    <div class="card !p-3"><b id="kH" class="text-xl text-emerald-500 block">0</b><span class="text-[11px] text-slate-500">Hadir</span></div>
+    <div class="card !p-3"><b id="kI" class="text-xl text-amber-500 block">0</b><span class="text-[11px] text-slate-500">Izin</span></div>
+    <div class="card !p-3"><b id="kC" class="text-xl text-violet-500 block">0</b><span class="text-[11px] text-slate-500">Cuti</span></div>
+    <div class="card !p-3"><b id="kT" class="text-xl text-orange-500 block">0</b><span class="text-[11px] text-slate-500">Total</span></div>
   </div>
-  <div class="grid grid-cols-2 gap-3">
-    <button onclick="cetak()" class="card !py-2 font-semibold text-rose-600">📄 PDF</button>
-    <button onclick="cetak()" class="card !py-2 font-semibold text-blue-600">🖨️ Cetak</button>
-  </div>
-  <div id="kList" class="space-y-3"></div>
+  <button onclick="cetak()" class="btn w-full bg-white text-blue-600 shadow">🖨️ Cetak / Simpan PDF Bulan Ini</button>
+  <div id="kList" class="space-y-2"></div>
 </div>
 
-<div id="t-leave" class="tab"><div class="card space-y-2">
-  <h2 class="font-bold">📝 Ajukan Izin / Cuti</h2>
-  <select id="lType" class="w-full border rounded-lg p-2"><option>Izin</option><option>Cuti</option></select>
-  <div class="grid grid-cols-2 gap-2"><input id="lS" type="date" class="border rounded-lg p-2"><input id="lE" type="date" class="border rounded-lg p-2"></div>
-  <textarea id="lR" rows="2" placeholder="Alasan" class="w-full border rounded-lg p-2"></textarea>
-  <input id="lF" type="file" accept="image/*,application/pdf" class="w-full text-sm">
-  <button id="lBtn" onclick="submitLeave()" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-2 font-semibold disabled:opacity-50">Kirim Pengajuan</button>
-  <p id="lMsg" class="text-sm text-center font-semibold"></p>
-  <div id="leaves" class="pt-2 space-y-2 text-sm"></div>
-</div></div>
+<!-- ===== IZIN ===== -->
+<div id="t-leave" class="tab space-y-4">
+  <div class="card space-y-3">
+    <h2 class="font-extrabold text-lg">📝 Ajukan Izin / Cuti</h2>
+    <div class="grid grid-cols-2 bg-slate-100 rounded-xl p-1 font-bold text-sm"><button id="ty-Izin" onclick="setType('Izin')" class="py-2 rounded-lg bg-white shadow">Izin</button><button id="ty-Cuti" onclick="setType('Cuti')" class="py-2 rounded-lg text-slate-500">Cuti</button></div>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Mulai</span><input id="lS" type="date" onchange="calcDays()"></div><div><span class="lbl">Selesai</span><input id="lE" type="date" onchange="calcDays()"></div></div>
+    <p id="lDays" class="text-xs font-bold text-blue-600"></p>
+    <div><span class="lbl">Alasan</span><textarea id="lR" rows="3" placeholder="Tulis alasan singkat"></textarea><div id="rq" class="scroll-x mt-2"></div></div>
+    <div><span class="lbl">Bukti pendukung (opsional, foto/PDF maks 2 MB)</span><input id="lF" type="file" accept="image/*,application/pdf"></div>
+    <button id="lBtn" onclick="submitLeave()" class="btn w-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30">Kirim Pengajuan</button>
+    <p id="lMsg" class="text-sm text-center font-semibold"></p>
+  </div>
+  <div><p class="sec px-1 text-white sm:text-blue-600">Riwayat Pengajuan</p><div id="leaves" class="space-y-2"></div></div>
+</div>
 
-<div id="t-prof" class="tab"><div class="card space-y-3">
-  <div class="flex items-center gap-3"><div id="av2" class="w-20 h-20 rounded-2xl bg-blue-600 text-white text-3xl font-bold flex items-center justify-center overflow-hidden"></div>
-    <div class="text-sm"><span class="lb">Ganti foto profil</span><input id="pAv" type="file" accept="image/*" class="text-xs"></div></div>
-  <label><span class="lb">Nama Lengkap</span><input id="pName" class="w-full border rounded-lg p-2"></label>
-  <label><span class="lb">Nomor Pegawai</span><input id="pNo" class="w-full border rounded-lg p-2"></label>
-  <label><span class="lb">Jabatan <i id="jbNote" class="font-normal"></i></span>
-    <select id="pJab" class="w-full border rounded-lg p-2 bg-slate-50"><option value="">-</option></select></label>
-  <label><span class="lb">Nomor HP</span><input id="pPhone" type="tel" class="w-full border rounded-lg p-2"></label>
-  <label><span class="lb">Email (perubahan perlu konfirmasi lewat email baru)</span><input id="pEmail" type="email" class="w-full border rounded-lg p-2"></label>
-  <label><span class="lb">Alamat</span><textarea id="pAddr" rows="2" class="w-full border rounded-lg p-2"></textarea></label>
-  <div class="grid grid-cols-2 gap-2">
-    <label><span class="lb">Tempat Lahir</span><input id="pBp" class="w-full border rounded-lg p-2"></label>
-    <label><span class="lb">Tanggal Lahir</span><input id="pBd" type="date" class="w-full border rounded-lg p-2"></label></div>
-  <label><span class="lb">Jenis Kelamin</span><select id="pGender" class="w-full border rounded-lg p-2"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></label>
-  <button id="pSave" onclick="saveProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-3 font-semibold disabled:opacity-50">Simpan Profil</button>
-  <p id="pMsg" class="text-sm text-center font-semibold"></p>
-  <button onclick="logout()" class="w-full border border-rose-300 text-rose-600 rounded-lg p-2 font-semibold">Keluar</button>
-</div></div>
+<!-- ===== PROFIL ===== -->
+<div id="t-prof" class="tab space-y-4">
+  <div class="card text-center">
+    <label class="relative inline-block cursor-pointer"><div id="av2" class="w-24 h-24 rounded-3xl bg-blue-600 text-white text-4xl font-bold flex items-center justify-center overflow-hidden"></div>
+      <span class="absolute -bottom-1 -right-1 bg-white rounded-full w-8 h-8 flex items-center justify-center shadow text-sm">📷</span><input id="pAv" type="file" accept="image/*" class="hidden" onchange="avPick()"></label>
+    <p id="nm2" class="font-extrabold text-lg mt-3"></p><p id="jb2" class="text-sm text-slate-500"></p>
+  </div>
+  <div id="pf" class="space-y-4">
+    <div class="card space-y-3"><p class="sec">Data Pekerjaan</p>
+      <div><span class="lbl">Nama Lengkap</span><input id="pName"></div><div><span class="lbl">Nomor Pegawai</span><input id="pNo"></div>
+      <div><span class="lbl">Jabatan <i id="jbNote" class="font-normal"></i></span><select id="pJab" class="bg-slate-50"><option value="">-</option></select></div></div>
+    <div class="card space-y-3"><p class="sec">Kontak</p>
+      <div><span class="lbl">Nomor HP</span><input id="pPhone" type="tel" inputmode="tel"></div>
+      <div><span class="lbl">Email (perubahan perlu konfirmasi lewat email baru)</span><input id="pEmail" type="email"></div></div>
+    <div class="card space-y-3"><p class="sec">Data Pribadi</p>
+      <div><span class="lbl">Alamat</span><textarea id="pAddr" rows="2"></textarea></div>
+      <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Tempat Lahir</span><input id="pBp"></div><div><span class="lbl">Tanggal Lahir</span><input id="pBd" type="date"></div></div>
+      <div><span class="lbl">Jenis Kelamin</span><select id="pGender"><option value="">-</option><option>Laki-laki</option><option>Perempuan</option></select></div></div>
+  </div>
+  <div class="card space-y-3"><p class="sec">Keamanan</p>
+    <div><span class="lbl">Password baru (min. 6 karakter)</span><input id="pw" type="password" autocomplete="new-password"></div>
+    <button onclick="changePass()" class="btn w-full bg-slate-100 text-slate-700">Ubah Password</button></div>
+  <button onclick="if(confirm('Keluar dari akun?'))logout()" class="btn w-full bg-white text-rose-600 border border-rose-200">Keluar</button>
+</div>
 </main>
 
-<nav class="nav fixed bottom-0 inset-x-0 bg-white border-t flex z-30">
+<div id="saveBar" class="hidden fixed bottom-20 inset-x-0 z-40 px-4"><div class="max-w-lg mx-auto bg-slate-900 text-white rounded-2xl p-3 flex items-center gap-3 shadow-2xl">
+  <span class="flex-1 text-sm">Ada perubahan belum disimpan</span><button id="pSave" onclick="saveProfile()" class="btn !py-2 bg-blue-500 text-white">Simpan</button></div></div>
+
+<nav class="nav fixed bottom-0 inset-x-0 bg-white border-t flex items-end z-30">
   <button data-t="home" class="on" onclick="show('home')">🏠<br>Beranda</button>
   <button data-t="log" onclick="show('log')">🗓️<br>Kehadiran</button>
+  <button class="fab" onclick="goAbsen()"><span>👆</span>Absen</button>
   <button data-t="leave" onclick="show('leave')">📝<br>Izin</button>
   <button data-t="prof" onclick="show('prof')">👤<br>Profil</button>
 </nav>
+<div id="sheet" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end justify-center" onclick="$('sheet').classList.add('hidden')"><div id="sbody" class="bg-white w-full max-w-lg rounded-t-3xl p-5 max-h-[88vh] overflow-auto text-sm" onclick="event.stopPropagation()"></div></div>
+<div id="toast" class="hidden"></div>
 
 <script src="js/common.js"></script>
 <script>
-let me, S, SCH, LOCS = [], DN = [], pos, todayRow = null, inRange = false, isWork = true;
+let me, S, SCH, LOCS = [], DN = [], pos, gpsErr = null, watchId = null, todayRow = null, inRange = false, isWork = true, busy = false, best = null;
+let lType = 'Izin', pend = 0, AT = [], dirty = false, avFile = null;
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 let kYear = +today().slice(0, 4), kMon = +today().slice(5, 7);
 const mm = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
 const tm = x => x ? fmtTime(x).replace('.', ':') : '--:--';
+const toast = (m, ok = true) => { const t = $('toast'); t.textContent = m; t.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-white text-sm font-semibold shadow-lg ' + (ok ? 'bg-emerald-600' : 'bg-rose-600'); setTimeout(() => t.classList.add('hidden'), 2800); };
 const show = t => {
   document.querySelectorAll('.tab').forEach(e => e.classList.toggle('on', e.id === 't-' + t));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  scrollTo(0, 0); if (t === 'log') loadLog();
+  document.querySelectorAll('.nav button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('saveBar').classList.toggle('hidden', !(dirty && t === 'prof')); scrollTo(0, 0); if (t === 'log') loadLog();
 };
+const goAbsen = () => { show('home'); setTimeout(() => $('absenBtns').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); };
 
 (async () => {
   me = await guard('user'); if (!me) return;
   const { data: ps } = await sb.from('positions').select('name').order('name');
   $('pJab').innerHTML = '<option value="">-</option>' + (ps || []).map(x => `<option>${esc(x.name)}</option>`).join('');
-  paint(); fillForm();
+  paint(); fillForm(); setType('Izin'); $('lS').value = $('lE').value = today(); calcDays();
   const t = today();
   const [s, j, d] = await Promise.all([
     sb.from('office_settings').select('*').single(),
     me.jabatan ? sb.from('job_schedules').select('*').eq('jabatan', me.jabatan).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from('dinas_assignments').select('*').eq('user_id', me.id).lte('start_date', t).gte('end_date', t)
-  ]);
+    sb.from('dinas_assignments').select('*').eq('user_id', me.id).lte('start_date', t).gte('end_date', t)]);
   S = s.data; const J = j.data;
   SCH = { start: (J?.work_start || S.work_start).slice(0, 5), end: (J?.work_end || S.work_end).slice(0, 5), tol: J?.late_tolerance_min ?? S.late_tolerance_min, days: J?.work_days || [1, 2, 3, 4, 5, 6] };
   DN = d.data || [];
   LOCS = [{ name: 'Kantor', lat: S.office_lat, lng: S.office_lng, r: S.radius_m }, ...DN.map(x => ({ name: x.name, lat: x.lat, lng: x.lng, r: x.radius_m }))];
   const dow = new Date(t + 'T12:00:00').getDay() || 7; isWork = SCH.days.includes(dow);
-  $('jam').textContent = isWork ? `${SCH.start} – ${SCH.end}` : 'Libur';
-  $('jS').textContent = isWork ? SCH.start : '--:--'; $('jE').textContent = isWork ? SCH.end : '--:--';
+  $('jam').textContent = isWork ? `${SCH.start} – ${SCH.end}` : 'Libur'; $('jS').textContent = isWork ? SCH.start : '--:--'; $('jE').textContent = isWork ? SCH.end : '--:--';
   $('dinasInfo').textContent = DN.length ? '📌 Dinas aktif: ' + DN.map(x => x.name).join(', ') : '';
-  if (!navigator.geolocation) $('jarak').textContent = 'Perangkat tidak mendukung GPS';
-  else navigator.geolocation.watchPosition(p => { pos = p.coords; refresh(); },
-    e => $('jarak').textContent = 'GPS gagal: ' + e.message, { enableHighAccuracy: true });
-  load();
+  startGps(); load();
 })();
 setInterval(tick, 1000); tick();
 
+function startGps() {
+  if (!navigator.geolocation) { gpsErr = 'Perangkat tidak mendukung GPS'; return refresh(); }
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  gpsErr = null; pos = null; refresh();
+  watchId = navigator.geolocation.watchPosition(p => { pos = p.coords; gpsErr = null; refresh(); }, e => { gpsErr = e.code === 1 ? 'Izin lokasi ditolak' : e.message; refresh(); }, { enableHighAccuracy: true, maximumAge: 5000 });
+}
 function tick() {
   const o = { timeZone: 'Asia/Jakarta' }, now = new Date();
-  const c = now.toLocaleTimeString('id-ID', { ...o, hour12: false }).replace(/\./g, ':');
+  const c = now.toLocaleTimeString('id-ID', { ...o, hour12: false }).replace(/\./g, ':'), h = +c.slice(0, 2);
   $('clk').textContent = c;
   $('tgl').textContent = now.toLocaleDateString('id-ID', { ...o, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('hari').textContent = now.toLocaleDateString('id-ID', { ...o, weekday: 'long' });
-  if (SCH && isWork) { const n = mm(c), a = mm(SCH.start), b = mm(SCH.end);
-    $('bar').style.width = Math.max(0, Math.min(100, (n - a) / (b - a) * 100)) + '%'; }
+  $('greet').textContent = h < 11 ? 'Selamat pagi ☀️' : h < 15 ? 'Selamat siang 🌤️' : h < 18 ? 'Selamat sore 🌇' : 'Selamat malam 🌙';
+  if (SCH && isWork) { const n = mm(c), a = mm(SCH.start), b = mm(SCH.end); $('bar').style.width = Math.max(0, Math.min(100, (n - a) / (b - a) * 100)) + '%'; }
 }
 function paint() {
-  $('nm').textContent = me.full_name; $('jb').textContent = me.jabatan || 'Jabatan belum diatur';
+  const first = (me.full_name || '').split(' ')[0];
+  $('gname').textContent = first; $('nm').textContent = me.full_name; $('nm2').textContent = me.full_name;
+  const jb = me.jabatan || 'Jabatan belum diatur'; $('jb').textContent = jb; $('jb2').textContent = jb;
   const h = me.avatar_path ? `<img src="${pubUrl(me.avatar_path)}" class="w-full h-full object-cover">` : esc((me.full_name || '?')[0].toUpperCase());
   $('av').innerHTML = h; $('av2').innerHTML = h;
 }
-function fillForm() {
-  $('pName').value = me.full_name || ''; $('pNo').value = me.employee_no || ''; $('pPhone').value = me.phone || '';
-  $('pEmail').value = me.email || ''; $('pAddr').value = me.address || ''; $('pBp').value = me.birth_place || '';
-  $('pBd').value = me.birth_date || ''; $('pGender').value = me.gender || ''; $('pJab').value = me.jabatan || '';
-  $('pJab').disabled = !!me.jabatan;
-  $('jbNote').textContent = me.jabatan ? '(hanya bisa diubah admin)' : '(pilih sekali, selanjutnya hanya admin)';
-}
-async function uploadAvatar(file) {
-  const bmp = await createImageBitmap(file), s = Math.min(1, 320 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = bmp.width * s; c.height = bmp.height * s;
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
-  const p = `${me.id}/avatar_${Date.now()}.jpg`;
-  const u = await sb.storage.from('attendance').upload(p, blob, { contentType: 'image/jpeg' });
-  if (u.error) throw u.error; return p;
-}
-async function saveProfile() {
-  const b = $('pSave'), m = $('pMsg'); b.disabled = true; b.textContent = 'Menyimpan...'; m.textContent = '';
-  try {
-    const f = { full_name: $('pName').value.trim(), phone: $('pPhone').value.trim(), address: $('pAddr').value.trim(),
-      birth_place: $('pBp').value.trim(), birth_date: $('pBd').value || null, gender: $('pGender').value || null, employee_no: $('pNo').value.trim() };
-    if (!f.full_name) throw new Error('Nama wajib diisi');
-    if (!me.jabatan && $('pJab').value) f.jabatan = $('pJab').value;
-    const af = $('pAv').files[0]; if (af) f.avatar_path = await uploadAvatar(af);
-    const { error } = await sb.from('profiles').update(f).eq('id', me.id); if (error) throw error;
-    let note = ''; const em = $('pEmail').value.trim();
-    if (em && em !== me.email) { const r = await sb.auth.updateUser({ email: em }); if (r.error) throw r.error; note = ' Cek email untuk konfirmasi perubahan email.'; }
-    const jabBaru = f.jabatan; Object.assign(me, f); paint(); fillForm(); $('pAv').value = '';
-    m.style.color = '#16a34a'; m.textContent = '✅ Profil tersimpan.' + note + (jabBaru ? ' Muat ulang halaman untuk jadwal jabatan.' : '');
-  } catch (e) { m.style.color = '#dc2626'; m.textContent = '❌ ' + e.message; }
-  finally { b.disabled = false; b.textContent = 'Simpan Profil'; }
-}
 
+/* ===== Absen ===== */
 function refresh() {
-  if (!pos || !S) return;
-  let best = null;
-  LOCS.forEach(l => { const d = haversine(pos.latitude, pos.longitude, l.lat, l.lng); if (!best || d - l.r < best.d - best.r) best = { ...l, d }; });
+  const gb = $('gpsBtn'); gb.classList.toggle('hidden', !gpsErr);
+  if (gpsErr || !pos || !S) {
+    $('jarak').textContent = gpsErr ? '⚠️ ' + gpsErr : 'Menunggu GPS…'; $('jarak').className = 'text-xs font-semibold ' + (gpsErr ? 'text-rose-600' : 'text-slate-500');
+    $('bIn').disabled = $('bOut').disabled = true; return hint();
+  }
+  best = null; LOCS.forEach(l => { const d = haversine(pos.latitude, pos.longitude, l.lat, l.lng); if (!best || d - l.r < best.d - best.r) best = { ...l, d }; });
   inRange = best.d <= best.r;
-  $('jarak').textContent = `Jarak Anda ${Math.round(best.d)}m dari ${best.name} - ${inRange ? 'Dalam Jangkauan' : 'Di Luar Jangkauan (maks ' + best.r + 'm)'}`;
-  $('jarak').className = 'font-semibold ' + (inRange ? 'text-green-600' : 'text-red-600');
-  const ok = inRange && isWork;
-  $('bIn').disabled = !ok || !!todayRow;
-  $('bOut').disabled = !ok || !todayRow || !!todayRow.check_out;
+  $('jarak').textContent = `${Math.round(best.d)} m dari ${best.name} • ${inRange ? 'Dalam jangkauan' : 'Di luar jangkauan (maks ' + best.r + ' m)'} • akurasi ±${Math.round(pos.accuracy)} m`;
+  $('jarak').className = 'text-xs font-semibold ' + (inRange ? 'text-emerald-600' : 'text-rose-600');
+  const ok = inRange && isWork && !busy;
+  $('bIn').disabled = !ok || !!todayRow; $('bOut').disabled = !ok || !todayRow || !!todayRow.check_out; hint();
+}
+function hint() {
+  let t, ic = '💡', c = 'bg-blue-50 text-blue-700';
+  if (!isWork && !todayRow) { t = 'Hari ini libur sesuai jadwal jabatan Anda. Selamat beristirahat!'; ic = '🌴'; c = 'bg-slate-50 text-slate-600'; }
+  else if (gpsErr) { t = 'GPS belum aktif. Izinkan akses lokasi di browser, nyalakan GPS, lalu ketuk "Coba lagi".'; ic = '📍'; c = 'bg-rose-50 text-rose-700'; }
+  else if (!pos || !best) { t = 'Mencari lokasi Anda… pastikan GPS menyala dan Anda berada di tempat terbuka.'; ic = '🛰️'; c = 'bg-slate-50 text-slate-600'; }
+  else if (todayRow?.check_out) { t = 'Absensi hari ini sudah lengkap. Terima kasih!'; ic = '🎉'; c = 'bg-emerald-50 text-emerald-700'; }
+  else if (todayRow) { t = inRange ? `Anda sudah absen masuk pukul ${tm(todayRow.check_in)}. Jangan lupa absen pulang nanti.` : `Anda sudah absen masuk. Dekati lokasi kerja (${Math.round(best.d)} m) untuk absen pulang.`; ic = '✅'; c = 'bg-emerald-50 text-emerald-700'; }
+  else if (inRange) { t = 'Anda berada di lokasi. Ketuk Absen Masuk, lalu ambil foto selfie.'; ic = '✅'; c = 'bg-emerald-50 text-emerald-700'; }
+  else { t = `Anda ${Math.round(best.d)} m dari ${best.name}. Dekati lokasi (maks ${best.r} m) untuk bisa absen.`; ic = '🚶'; c = 'bg-amber-50 text-amber-700'; }
+  if (pos && pos.accuracy > 100 && !gpsErr) t += ' Sinyal GPS lemah, hasil jarak bisa kurang akurat.';
+  $('hint').className = 'mt-4 rounded-xl p-3 text-sm flex gap-2 items-start ' + c; $('hint').innerHTML = `<span class="text-xl">${ic}</span><span>${esc(t)}</span>`;
 }
 async function act(type) {
+  if (busy) return; busy = true; const b = type === 'in' ? $('bIn') : $('bOut'), old = b.textContent;
   try {
     if (!pos) throw new Error('Lokasi belum tersedia');
-    const blob = await selfie();
+    const blob = await selfie(); b.textContent = 'Memproses…'; $('bIn').disabled = $('bOut').disabled = true;
     const path = `${me.id}/${today()}_${type}_${Date.now()}.jpg`;
-    const up = await sb.storage.from('attendance').upload(path, blob, { contentType: 'image/jpeg' });
-    if (up.error) throw up.error;
-    const { error } = await sb.rpc(type === 'in' ? 'clock_in' : 'clock_out', { p_lat: pos.latitude, p_lng: pos.longitude, p_photo: path });
-    if (error) throw error;
-    alert(type === 'in' ? 'Absen masuk berhasil' : 'Absen pulang berhasil'); load();
-  } catch (e) { alert(e.message); }
+    const up = await sb.storage.from('attendance').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const { error } = await sb.rpc(type === 'in' ? 'clock_in' : 'clock_out', { p_lat: pos.latitude, p_lng: pos.longitude, p_photo: path }); if (error) throw error;
+    toast(type === 'in' ? '✅ Absen masuk berhasil' : '✅ Absen pulang berhasil');
+  } catch (e) { toast(e.message, false); }
+  finally { busy = false; b.textContent = old; await load(); }
 }
-
 async function load() {
   const first = today().slice(0, 8) + '01';
   const [a, l] = await Promise.all([
     sb.from('attendances').select('*').eq('user_id', me.id).gte('work_date', first).order('work_date', { ascending: false }),
-    sb.from('leaves').select('*').eq('user_id', me.id).order('created_at', { ascending: false })
-  ]);
+    sb.from('leaves').select('*').eq('user_id', me.id).order('created_at', { ascending: false })]);
   const rows = a.data || [], lv = l.data || [];
   todayRow = rows.find(r => r.work_date === today()) || null;
   const st = !isWork && !todayRow ? ['Libur', 'bg-slate-100 text-slate-500'] : !todayRow ? ['Belum Hadir', 'bg-slate-100 text-slate-500'] : todayRow.check_out ? ['Sudah Pulang', 'bg-sky-100 text-sky-700']
     : todayRow.status === 'Terlambat' ? ['Terlambat', 'bg-rose-100 text-rose-600'] : ['Hadir', 'bg-emerald-100 text-emerald-700'];
-  $('badge').textContent = st[0]; $('badge').className = 'text-xs font-semibold px-3 py-2 rounded-full ' + st[1];
-  $('badge2').textContent = !isWork && !todayRow ? 'Libur' : todayRow ? 'Sudah Absen' : 'Belum Absen'; $('badge2').className = $('badge').className;
+  $('badge').textContent = st[0]; $('badge').className = 'pill ' + st[1];
+  $('badge2').textContent = !isWork && !todayRow ? 'Libur' : todayRow ? 'Sudah Absen' : 'Belum Absen'; $('badge2').className = 'pill ' + st[1];
   $('tIn').textContent = tm(todayRow?.check_in); $('tOut').textContent = tm(todayRow?.check_out);
-  refresh();
   const ms = new Date(first + 'T00:00:00'), me_ = new Date(ms.getFullYear(), ms.getMonth() + 1, 0); let days = 0;
-  lv.filter(x => x.status === 'Disetujui').forEach(x => {
-    const s = new Date(Math.max(new Date(x.start_date + 'T00:00:00'), ms)), e = new Date(Math.min(new Date(x.end_date + 'T00:00:00'), me_));
-    if (e >= s) days += Math.round((e - s) / 864e5) + 1; });
+  lv.filter(x => x.status === 'Disetujui').forEach(x => { const s = new Date(Math.max(new Date(x.start_date + 'T00:00:00'), ms)), e = new Date(Math.min(new Date(x.end_date + 'T00:00:00'), me_)); if (e >= s) days += Math.round((e - s) / 864e5) + 1; });
   $('rH').textContent = rows.length; $('rT').textContent = rows.filter(r => r.status === 'Terlambat').length; $('rI').textContent = days;
-  const c = { Pending: 'text-yellow-600', Disetujui: 'text-green-600', Ditolak: 'text-red-600' };
-  $('leaves').innerHTML = lv.map(x => `<div class="border rounded-lg p-2"><b>${x.type}</b> ${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}
-    <span class="float-right font-semibold ${c[x.status]}">${x.status}</span><br><span class="text-slate-500">${esc(x.reason)}</span></div>`).join('');
+  pend = lv.filter(x => x.status === 'Pending').length; $('pendBar').classList.toggle('hidden', !pend); $('pendTxt').textContent = `${pend} pengajuan izin/cuti menunggu persetujuan admin`;
+  const c = { Pending: 'bg-amber-100 text-amber-700', Disetujui: 'bg-emerald-100 text-emerald-700', Ditolak: 'bg-rose-100 text-rose-600' };
+  $('leaves').innerHTML = lv.map(x => { const n = Math.round((new Date(x.end_date) - new Date(x.start_date)) / 864e5) + 1;
+    return `<div class="card !p-3 space-y-1"><div class="flex justify-between items-center"><b>${x.type} • ${n} hari</b><span class="pill ${c[x.status]}">${x.status}</span></div>
+      <p class="text-xs text-slate-500">${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}</p><p class="text-sm">${esc(x.reason)}</p></div>`; }).join('')
+    || '<div class="card text-center text-slate-400 py-6"><div class="text-3xl">📭</div>Belum ada pengajuan</div>';
+  refresh();
 }
 
+/* ===== Kehadiran ===== */
+const pickMonth = m => { kMon = m; loadLog(); };
+const pickYear = n => { kYear += n; loadLog(); };
+function renderChips() {
+  $('yr').textContent = kYear;
+  $('chips').innerHTML = BLN.map((b, i) => `<button onclick="pickMonth(${i + 1})" data-m="${i + 1}" class="chip ${i + 1 === kMon ? 'on' : ''}">${b}</button>`).join('');
+  $('chips').querySelector(`[data-m="${kMon}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+async function loadLog() {
+  renderChips();
+  const ym = `${kYear}-${String(kMon).padStart(2, '0')}`, from = ym + '-01', to = `${ym}-${new Date(kYear, kMon, 0).getDate()}`;
+  $('kList').innerHTML = '<p class="text-center text-slate-400 py-6">Memuat…</p>';
+  const [a, l] = await Promise.all([
+    sb.from('attendances').select('*').eq('user_id', me.id).gte('work_date', from).lte('work_date', to).order('work_date', { ascending: false }),
+    sb.from('leaves').select('*').eq('user_id', me.id).eq('status', 'Disetujui').lte('start_date', to).gte('end_date', from)]);
+  if (a.error) { $('kList').innerHTML = '<p class="text-center text-rose-600 py-6">Gagal memuat: ' + esc(a.error.message) + '</p>'; return; }
+  AT = a.data || []; const lv = l.data || [];
+  const cnt = tp => lv.filter(x => x.type === tp).reduce((s, x) => { const st = new Date(Math.max(new Date(x.start_date + 'T00:00:00'), new Date(from + 'T00:00:00'))), en = new Date(Math.min(new Date(x.end_date + 'T00:00:00'), new Date(to + 'T00:00:00'))); return s + (en >= st ? Math.round((en - st) / 864e5) + 1 : 0); }, 0);
+  const iz = cnt('Izin'), cu = cnt('Cuti');
+  $('kH').textContent = AT.length; $('kI').textContent = iz; $('kC').textContent = cu; $('kT').textContent = AT.length + iz + cu;
+  const cards = AT.map((r, i) => { const d = new Date(r.work_date + 'T00:00:00'), late = r.status === 'Terlambat', dn = r.location_name && r.location_name !== 'Kantor' ? ` • 📌 ${esc(r.location_name)}` : '';
+    return `<button onclick="detail(${i})" class="card w-full text-left flex items-center gap-3 !p-3">
+      <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 text-center flex flex-col justify-center shrink-0"><b class="text-xl leading-none">${d.getDate()}</b><span class="text-[11px] mt-1">${BLN[d.getMonth()].toUpperCase()}</span></div>
+      <div class="flex-1 min-w-0"><p class="font-bold">${d.toLocaleDateString('id-ID', { weekday: 'long' })}</p><p class="text-sm font-mono text-slate-600">${tm(r.check_in)} → ${tm(r.check_out)}</p>
+        <p class="text-xs ${late ? 'text-rose-500 font-semibold' : 'text-slate-400'}">${late ? 'Terlambat ' + r.late_minutes + ' menit' : 'Tepat waktu'}${dn}</p></div>
+      <span class="pill ${late ? 'bg-rose-100 text-rose-600' : 'bg-cyan-100 text-cyan-700'}">${late ? 'Terlambat' : 'Hadir'}</span></button>`; });
+  const lc = lv.map(x => `<div class="card flex items-center gap-3 !p-3 bg-sky-50"><span class="text-2xl">🌴</span><div class="flex-1"><b>${x.type} disetujui</b><p class="text-xs text-slate-500">${fmtDate(x.start_date)} – ${fmtDate(x.end_date)}</p></div></div>`);
+  $('kList').innerHTML = [...lc, ...cards].join('') || '<div class="card text-center text-slate-400 py-8"><div class="text-3xl">🗓️</div>Belum ada data kehadiran bulan ini</div>';
+}
+function detail(i) {
+  const r = AT[i], blk = (t, time, ph, la, ln) => ph ? `<div class="mb-3"><p class="font-bold">${t} • ${tm(time)}</p><img src="${pubUrl(ph)}" class="rounded-xl mt-1 w-full"><a class="text-blue-600 underline text-xs" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${la},${ln}">📍 Lihat lokasi di peta</a></div>` : '';
+  $('sbody').innerHTML = `<h3 class="font-extrabold text-base mb-1">${fmtDate(r.work_date)}</h3><p class="text-xs bg-slate-50 rounded-lg p-2 mb-3">${esc(r.location_name || 'Kantor')} • Jadwal ${(r.work_start || '-').slice(0, 5)} – ${(r.work_end || '-').slice(0, 5)} • <b>${r.status}${r.late_minutes ? ' (' + r.late_minutes + ' mnt)' : ''}</b></p>
+    ${blk('Masuk', r.check_in, r.check_in_photo, r.check_in_lat, r.check_in_lng)}${blk('Pulang', r.check_out, r.check_out_photo, r.check_out_lat, r.check_out_lng)}
+    <button onclick="$('sheet').classList.add('hidden')" class="btn w-full border-2 border-slate-200">Tutup</button>`;
+  $('sheet').classList.remove('hidden');
+}
+const cetak = () => window.open(`laporan.html?m=${kYear}-${String(kMon).padStart(2, '0')}`, '_blank');
+
+/* ===== Izin ===== */
+const RQ = { Izin: ['Sakit', 'Keperluan keluarga', 'Keperluan pribadi'], Cuti: ['Cuti tahunan', 'Acara keluarga'] };
+function setType(t) {
+  lType = t; ['Izin', 'Cuti'].forEach(x => $('ty-' + x).className = 'py-2 rounded-lg ' + (x === t ? 'bg-white shadow' : 'text-slate-500'));
+  $('rq').innerHTML = RQ[t].map(x => `<button class="chip" onclick="$('lR').value='${x}'">${x}</button>`).join('');
+}
+function calcDays() { const s = $('lS').value, e = $('lE').value; $('lDays').textContent = s && e && e >= s ? `Lama: ${Math.round((new Date(e) - new Date(s)) / 864e5) + 1} hari` : ''; }
 async function submitLeave() {
-  const btn = $('lBtn'), box = $('lMsg');
-  const say = (t, ok) => { box.textContent = t; box.style.color = ok ? '#16a34a' : '#dc2626'; };
-  btn.disabled = true; btn.textContent = 'Mengirim...'; say('');
+  const btn = $('lBtn'), box = $('lMsg'), say = (t, ok) => { box.textContent = t; box.style.color = ok ? '#16a34a' : '#dc2626'; };
+  btn.disabled = true; btn.textContent = 'Mengirim…'; say('');
   try {
     const s = $('lS').value, e = $('lE').value, r = $('lR').value.trim();
     if (!s || !e || !r) throw new Error('Lengkapi tanggal dan alasan');
     if (e < s) throw new Error('Tanggal selesai harus setelah tanggal mulai');
     let proof = null; const f = $('lF').files[0];
     if (f && f.size > 2 * 1024 * 1024) throw new Error('Ukuran bukti maksimal 2 MB');
-    if (f) {
-      proof = `${me.id}/leave_${Date.now()}_${f.name.replace(/[^\w.-]/g, '_')}`;
-      const up = await sb.storage.from('attendance').upload(proof, f);
-      if (up.error) throw new Error('Upload bukti gagal: ' + up.error.message);
-    }
-    const { error } = await sb.from('leaves').insert({ user_id: me.id, type: $('lType').value, start_date: s, end_date: e, reason: r, proof_path: proof });
+    if (f) { proof = `${me.id}/leave_${Date.now()}_${f.name.replace(/[^\w.-]/g, '_')}`; const up = await sb.storage.from('attendance').upload(proof, f); if (up.error) throw new Error('Upload bukti gagal: ' + up.error.message); }
+    const { error } = await sb.from('leaves').insert({ user_id: me.id, type: lType, start_date: s, end_date: e, reason: r, proof_path: proof });
     if (error) throw new Error(error.code === '23505' ? 'Pengajuan yang sama masih menunggu persetujuan' : 'Simpan gagal: ' + error.message);
-    $('lR').value = ''; $('lF').value = ''; say('✅ Pengajuan terkirim, menunggu persetujuan admin', true); load();
+    $('lR').value = ''; $('lF').value = ''; toast('✅ Pengajuan terkirim'); say('Pengajuan terkirim, menunggu persetujuan admin.', true); load();
   } catch (err) { say('❌ ' + (err.message || 'Terjadi kesalahan')); }
   finally { btn.disabled = false; btn.textContent = 'Kirim Pengajuan'; }
 }
 
-const pickMonth = m => { kMon = m; loadLog(); };
-function renderChips() {
-  $('chips').innerHTML = BLN.map((b, i) => `<button onclick="pickMonth(${i + 1})" data-m="${i + 1}"
-    class="shrink-0 px-5 py-2 rounded-full text-sm font-semibold shadow-sm ${i + 1 === kMon ? 'bg-blue-600 text-white' : 'bg-white text-slate-700'}">${b}</button>`).join('');
-  $('chips').querySelector(`[data-m="${kMon}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+/* ===== Profil ===== */
+function fillForm() {
+  $('pName').value = me.full_name || ''; $('pNo').value = me.employee_no || ''; $('pPhone').value = me.phone || ''; $('pEmail').value = me.email || '';
+  $('pAddr').value = me.address || ''; $('pBp').value = me.birth_place || ''; $('pBd').value = me.birth_date || ''; $('pGender').value = me.gender || ''; $('pJab').value = me.jabatan || '';
+  $('pJab').disabled = !!me.jabatan; $('jbNote').textContent = me.jabatan ? '(hanya admin yang bisa mengubah)' : '(pilih sekali, selanjutnya hanya admin)';
+  setDirty(false);
 }
-async function loadLog() {
-  renderChips();
-  const ym = `${kYear}-${String(kMon).padStart(2, '0')}`, from = ym + '-01', to = `${ym}-${new Date(kYear, kMon, 0).getDate()}`;
-  $('kList').innerHTML = '<p class="text-center text-slate-400 py-6">Memuat...</p>';
-  const [a, l] = await Promise.all([
-    sb.from('attendances').select('*').eq('user_id', me.id).gte('work_date', from).lte('work_date', to).order('work_date', { ascending: false }),
-    sb.from('leaves').select('*').eq('user_id', me.id).eq('status', 'Disetujui').lte('start_date', to).gte('end_date', from)
-  ]);
-  if (a.error) { $('kList').innerHTML = '<p class="text-center text-rose-600 py-6">Gagal memuat: ' + esc(a.error.message) + '</p>'; return; }
-  const rows = a.data || [], lv = l.data || [];
-  const cnt = tp => lv.filter(x => x.type === tp).reduce((s, x) => {
-    const st = new Date(Math.max(new Date(x.start_date + 'T00:00:00'), new Date(from + 'T00:00:00')));
-    const en = new Date(Math.min(new Date(x.end_date + 'T00:00:00'), new Date(to + 'T00:00:00')));
-    return s + (en >= st ? Math.round((en - st) / 864e5) + 1 : 0); }, 0);
-  const iz = cnt('Izin'), cu = cnt('Cuti');
-  $('kH').textContent = rows.length; $('kI').textContent = iz; $('kC').textContent = cu; $('kT').textContent = rows.length + iz + cu;
-  $('kList').innerHTML = rows.map(r => {
-    const d = new Date(r.work_date + 'T00:00:00'), late = r.status === 'Terlambat';
-    const dn = r.location_name && r.location_name !== 'Kantor' ? ` • 📌 ${esc(r.location_name)}` : '';
-    return `<div class="card flex items-center gap-3 !p-3">
-      <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 text-center flex flex-col justify-center shrink-0"><b class="text-xl leading-none">${d.getDate()}</b><span class="text-[11px] mt-1">${BLN[d.getMonth()].toUpperCase()}</span></div>
-      <div class="flex-1 min-w-0"><p class="font-bold">${d.toLocaleDateString('id-ID', { weekday: 'long' })}</p>
-        <p class="text-sm font-mono text-slate-600">${tm(r.check_in)} → ${tm(r.check_out)}
-        ${r.check_in_photo ? `<a href="${pubUrl(r.check_in_photo)}" target="_blank" rel="noopener" class="ml-1">📷</a>` : ''}</p>
-        <p class="text-xs ${late ? 'text-rose-500 font-semibold' : 'text-slate-400'}">${late ? 'Terlambat ' + r.late_minutes + ' menit' : 'Tepat Waktu'}${dn}</p></div>
-      <span class="text-xs font-semibold px-3 py-2 rounded-full ${late ? 'bg-rose-100 text-rose-600' : 'bg-cyan-100 text-cyan-700'}">✔ ${late ? 'Terlambat' : 'Hadir'}</span></div>`;
-  }).join('') || '<div class="card text-center text-slate-400 py-8"><div class="text-3xl">🗓️</div>Belum ada data bulan ini</div>';
+function setDirty(v) { dirty = v; $('saveBar').classList.toggle('hidden', !(v && $('t-prof').classList.contains('on'))); }
+$('pf').addEventListener('input', () => setDirty(true));
+function avPick() { const f = $('pAv').files[0]; if (!f) return; avFile = f; $('av2').innerHTML = `<img src="${URL.createObjectURL(f)}" class="w-full h-full object-cover">`; setDirty(true); }
+async function uploadAvatar(file) {
+  const bmp = await createImageBitmap(file), s = Math.min(1, 320 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = bmp.width * s; c.height = bmp.height * s;
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8)), p = `${me.id}/avatar_${Date.now()}.jpg`;
+  const u = await sb.storage.from('attendance').upload(p, blob, { contentType: 'image/jpeg' }); if (u.error) throw u.error; return p;
 }
-function cetak() { window.open(`laporan.html?m=${kYear}-${String(kMon).padStart(2, '0')}`, '_blank'); }
+async function saveProfile() {
+  const b = $('pSave'); b.disabled = true; b.textContent = 'Menyimpan…';
+  try {
+    const f = { full_name: $('pName').value.trim(), phone: $('pPhone').value.trim(), address: $('pAddr').value.trim(), birth_place: $('pBp').value.trim(), birth_date: $('pBd').value || null, gender: $('pGender').value || null, employee_no: $('pNo').value.trim() };
+    if (!f.full_name) throw new Error('Nama wajib diisi');
+    if (!me.jabatan && $('pJab').value) f.jabatan = $('pJab').value;
+    if (avFile) f.avatar_path = await uploadAvatar(avFile);
+    const { error } = await sb.from('profiles').update(f).eq('id', me.id); if (error) throw error;
+    let note = ''; const em = $('pEmail').value.trim();
+    if (em && em !== me.email) { const r = await sb.auth.updateUser({ email: em }); if (r.error) throw r.error; note = ' Cek email baru untuk konfirmasi.'; }
+    const jabBaru = f.jabatan; Object.assign(me, f); avFile = null; paint(); fillForm(); toast('✅ Profil tersimpan.' + note + (jabBaru ? ' Muat ulang halaman untuk jadwal jabatan.' : ''));
+  } catch (e) { toast(e.message, false); }
+  finally { b.disabled = false; b.textContent = 'Simpan'; }
+}
+async function changePass() {
+  const p = $('pw').value; if (p.length < 6) return toast('Password minimal 6 karakter', false);
+  const { error } = await sb.auth.updateUser({ password: p }); if (error) return toast(error.message, false); $('pw').value = ''; toast('✅ Password diperbarui');
+}
 </script>
 </body>
 </html>
