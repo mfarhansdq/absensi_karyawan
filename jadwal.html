@@ -30,9 +30,10 @@ input:focus,select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px 
   <div class="flex-1"><b class="block text-base">Jadwal & Dinas</b><span class="text-xs opacity-70">Atur jam kerja dan tugas luar kantor</span></div>
 </header>
 <main class="max-w-3xl mx-auto p-4 space-y-4">
-  <div class="grid grid-cols-2 bg-white rounded-2xl p-1 shadow font-bold">
-    <button id="m-jab" onclick="tab('jab')" class="py-2 rounded-xl bg-indigo-600 text-white">⏰ Jam Kerja Jabatan</button>
-    <button id="m-din" onclick="tab('din')" class="py-2 rounded-xl text-slate-500">📌 Penugasan Dinas</button>
+  <div class="grid grid-cols-3 bg-white rounded-2xl p-1 shadow font-bold">
+    <button id="m-jab" onclick="tab('jab')" class="py-2 rounded-xl bg-indigo-600 text-white">⏰ Jam Kerja</button>
+    <button id="m-din" onclick="tab('din')" class="py-2 rounded-xl text-slate-500">📌 Dinas</button>
+    <button id="m-lib" onclick="tab('lib')" class="py-2 rounded-xl text-slate-500">🎌 Libur</button>
   </div>
 
 <!-- ===== JAM KERJA ===== -->
@@ -80,6 +81,16 @@ input:focus,select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px 
     <div class="scroll-x" id="dF"><button class="chip on" data-f="active" onclick="setDF('active')">Aktif</button><button class="chip" data-f="soon" onclick="setDF('soon')">Akan datang</button><button class="chip" data-f="done" onclick="setDF('done')">Selesai</button><button class="chip" data-f="all" onclick="setDF('all')">Semua</button></div>
     <div id="dl" class="space-y-2"></div></div>
 </div>
+<div id="t-lib" class="tab space-y-4">
+  <div class="help">💡 Pada tanggal libur, <b>absen otomatis ditutup</b> dan karyawan tidak dihitung "belum absen". Libur nasional &amp; cuti bersama 2027 sudah terisi dari SKB 3 Menteri. Cocokkan dengan SKB resmi, dan tambahkan sendiri libur lokal atau libur sekolah bila ada.</div>
+  <div class="card space-y-3"><h2 class="font-bold">Tambah Hari Libur</h2>
+    <div class="grid grid-cols-2 gap-2"><div><span class="lbl">Tanggal</span><input id="hD" type="date"></div>
+      <div><span class="lbl">Jenis</span><select id="hK"><option>Libur Nasional</option><option>Cuti Bersama</option><option>Libur Khusus</option></select></div></div>
+    <div><span class="lbl">Nama hari libur</span><input id="hN" placeholder="Contoh: Hari Raya Idulfitri"></div>
+    <label class="flex items-start gap-2 text-sm"><input id="hO" type="checkbox" checked><span>Absen ditutup pada hari ini<br><span class="text-xs text-slate-500">Hilangkan centang untuk cuti bersama yang bersifat pilihan (karyawan boleh tetap masuk).</span></span></label>
+    <button onclick="addHol()" class="btn w-full bg-indigo-600 text-white !py-3">Simpan Hari Libur</button></div>
+  <div class="card space-y-3"><h2 class="font-bold">Daftar Hari Libur</h2><div id="hY" class="scroll-x"></div><div id="hL" class="space-y-2"></div></div>
+</div>
 </main>
 <div id="toast" class="hidden"></div>
 
@@ -88,7 +99,7 @@ input:focus,select:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px 
 const HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 let J = [], U = [], D = [], G = [], sel = new Set(), jf = '', df = 'active';
 const toast = (m, ok = true) => { const t = $('toast'); t.textContent = m; t.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-white text-sm font-semibold shadow-lg ' + (ok ? 'bg-emerald-600' : 'bg-rose-600'); setTimeout(() => t.classList.add('hidden'), 2800); };
-function tab(t) { ['jab', 'din'].forEach(x => { $('t-' + x).classList.toggle('on', x === t); $('m-' + x).className = 'py-2 rounded-xl ' + (x === t ? 'bg-indigo-600 text-white' : 'text-slate-500'); }); }
+function tab(t) { ['jab', 'din', 'lib'].forEach(x => { $('t-' + x).classList.toggle('on', x === t); $('m-' + x).className = 'py-2 rounded-xl ' + (x === t ? 'bg-indigo-600 text-white' : 'text-slate-500'); }); }
 const okName = n => /^[\p{L}\p{N} .&\/-]{2,40}$/u.test(n);
 const sum = x => { const d = x.work_days; const t = d.length === 5 && d.every((v, i) => v === i + 1) ? 'Sen–Jum' : d.length === 7 ? 'Setiap hari' : d.map(v => HR[v - 1]).join(', ') || 'Tidak ada hari kerja'; return `${t} • ${x.work_start.slice(0, 5)}–${x.work_end.slice(0, 5)}`; };
 
@@ -97,7 +108,7 @@ const sum = x => { const d = x.work_days; const t = d.length === 5 && d.every((v
   $('dS').value = $('dE').value = today();
   await loadSch();
   const { data } = await sb.from('profiles').select('id,full_name,jabatan').order('full_name'); U = data || [];
-  renderU(); loadDinas(); initMapUI();
+  renderU(); loadDinas(); initMapUI(); loadHol();
 })();
 
 /* ===== Jabatan & jadwal ===== */
@@ -203,6 +214,27 @@ async function addDinas() {
   b.disabled = false; if (error) return toast(error.message, false);
   sel.clear(); ['dN', 'dC', 'dPaste', 'dLat', 'dLng'].forEach(i => $(i).value = ''); renderU(); loadDinas(); toast('Penugasan tersimpan');
 }
+const BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+let H = [], hy = +today().slice(0, 4);
+async function loadHol() { const { data, error } = await sb.from('holidays').select('*').order('date'); if (error) return toast('Tabel hari libur belum ada. Jalankan migrasi_libur.sql', false); H = data || []; renderHol(); }
+function renderHol() {
+  const years = [...new Set([hy, ...H.map(x => +x.date.slice(0, 4))])].sort();
+  $('hY').innerHTML = years.map(y => `<button class="chip ${y === hy ? 'on' : ''}" onclick="hy=${y};renderHol()">${y}</button>`).join('');
+  const k = { 'Libur Nasional': 'bg-rose-100 text-rose-600', 'Cuti Bersama': 'bg-amber-100 text-amber-700', 'Libur Khusus': 'bg-indigo-100 text-indigo-700' };
+  $('hL').innerHTML = H.filter(x => +x.date.slice(0, 4) === hy).map(x => `<div class="flex items-center gap-3 border rounded-xl p-3">
+    <div class="w-11 text-center"><b class="text-lg leading-none block">${+x.date.slice(8)}</b><span class="text-[11px] text-slate-500">${BL[+x.date.slice(5, 7) - 1]}</span></div>
+    <div class="flex-1 min-w-0"><b class="block">${esc(x.name)}</b><span class="text-xs text-slate-500">${new Date(x.date + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long' })}${x.is_off ? '' : ' • absen tetap dibuka'}</span></div>
+    <span class="pill ${k[x.kind] || ''}">${esc(x.kind)}</span><button onclick="delHol('${x.date}')" class="text-rose-500" title="Hapus">🗑️</button></div>`).join('')
+    || '<p class="text-center text-slate-400 py-4">Belum ada hari libur di tahun ini</p>';
+}
+async function addHol() {
+  const date = $('hD').value, name = $('hN').value.trim();
+  if (!date || !name) return toast('Isi tanggal dan nama hari libur', false);
+  const { error } = await sb.from('holidays').upsert({ date, name, kind: $('hK').value, is_off: $('hO').checked });
+  if (error) return toast(error.message, false);
+  $('hN').value = ''; hy = +date.slice(0, 4); toast('Hari libur tersimpan'); loadHol();
+}
+async function delHol(d) { if (!confirm('Hapus hari libur tanggal ' + fmtDate(d) + '?')) return; const { error } = await sb.from('holidays').delete().eq('date', d); if (error) return toast(error.message, false); toast('Dihapus'); loadHol(); }
 function setDF(f) { df = f; document.querySelectorAll('#dF .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); renderD(); }
 async function loadDinas() { const { data } = await sb.from('dinas_assignments').select('*,profiles(full_name)').order('start_date', { ascending: false }); D = data || []; renderD(); }
 function renderD() {

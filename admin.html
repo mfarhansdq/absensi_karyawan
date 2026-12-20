@@ -132,16 +132,22 @@ const tt = x => x ? fmtTime(x).replace('.', ':') : '--:--';
 
 async function loadHome() {
   const t = today();
-  const [u, a, l] = await Promise.all([
+  const [u, a, l, js, hl] = await Promise.all([
     sb.from('profiles').select('id,full_name,jabatan,avatar_path').eq('role', 'user').order('full_name'),
     sb.from('attendances').select('user_id,status').eq('work_date', t),
-    sb.from('leaves').select('user_id').eq('status', 'Disetujui').lte('start_date', t).gte('end_date', t)]);
+    sb.from('leaves').select('user_id').eq('status', 'Disetujui').lte('start_date', t).gte('end_date', t),
+    sb.from('job_schedules').select('jabatan,work_days'),
+    sb.from('holidays').select('name').eq('date', t).eq('is_off', true).maybeSingle()]);
   const present = new Set((a.data || []).map(x => x.user_id)), onl = new Set((l.data || []).map(x => x.user_id));
-  const absent = (u.data || []).filter(x => !present.has(x.id) && !onl.has(x.id));
+  const dow = new Date(t + 'T12:00:00').getDay() || 7, sch = Object.fromEntries((js.data || []).map(x => [x.jabatan, x.work_days]));
+  const hol = hl.data, works = x => !hol && (sch[x.jabatan] || [1, 2, 3, 4, 5, 6]).includes(dow);
+  const off = (u.data || []).filter(x => !works(x) && !present.has(x.id));
+  const absent = (u.data || []).filter(x => works(x) && !present.has(x.id) && !onl.has(x.id));
   $('sH').textContent = present.size; $('sT').textContent = (a.data || []).filter(x => x.status === 'Terlambat').length;
   $('sI').textContent = onl.size; $('sB').textContent = absent.length;
   $('absList').innerHTML = absent.map(x => `<div class="flex items-center gap-3">${avatar(x)}<div><b>${esc(x.full_name)}</b><br><span class="text-xs text-slate-500">${esc(x.jabatan || 'Jabatan belum diatur')}</span></div></div>`).join('')
-    || '<p class="text-emerald-600 font-semibold">Semua karyawan sudah absen atau izin 🎉</p>';
+    || (hol ? '' : '<p class="text-emerald-600 font-semibold">Semua karyawan yang bekerja hari ini sudah absen atau izin 🎉</p>');
+  if (off.length) $('absList').innerHTML += `<p class="text-xs text-slate-500 bg-slate-50 rounded-lg p-2 mt-2">${hol ? '🎌 Hari ini libur: ' + esc(hol.name) + '. Absen ditutup.' : '🌴 Libur hari ini sesuai jadwal: ' + off.map(x => esc(x.full_name)).join(', ')}</p>`;
 }
 
 /* ===== Absensi ===== */

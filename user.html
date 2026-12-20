@@ -54,7 +54,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-sh
   <div id="dinasCard" class="hidden card space-y-2"></div>
   <div id="pendBar" class="hidden card !p-3 bg-amber-50 border border-amber-200 flex items-center gap-3 text-sm"><span class="text-xl">⏳</span><span id="pendTxt" class="flex-1"></span><button onclick="show('leave')" class="text-amber-700 font-bold">Lihat</button></div>
   <div class="card">
-    <div class="flex justify-between items-center"><div><p class="sec !mb-0">Jam Kerja Hari Ini</p><p id="hari" class="font-extrabold text-lg"></p><p id="jam" class="text-sm text-slate-500"></p></div>
+    <div class="flex justify-between items-center"><div><p class="sec !mb-0">Jam Kerja Hari Ini</p><p id="hari" class="font-extrabold text-lg"></p><p id="jam" class="text-sm text-slate-500"></p><p id="nextHol" class="text-xs text-rose-500 font-semibold mt-1"></p></div>
       <span id="badge2" class="pill bg-slate-100 text-slate-500">Belum Absen</span></div>
     <div class="h-2.5 rounded-full bg-slate-100 mt-4 overflow-hidden"><div id="bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all" style="width:0"></div></div>
     <div class="flex justify-between text-xs text-slate-400 mt-1"><span id="jS">--:--</span><span id="jE">--:--</span></div>
@@ -138,7 +138,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-sh
 <script src="js/common.js"></script>
 <script>
 let me, S, SCH, LOCS = [], DN = [], DNALL = [], pos, gpsErr = null, watchId = null, todayRow = null, inRange = false, isWork = true, busy = false, best = null;
-let lType = 'Izin', pend = 0, AT = [], dirty = false, avFile = null;
+let HOL = null, HOLS = [], lType = 'Izin', pend = 0, AT = [], dirty = false, avFile = null;
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 let kYear = +today().slice(0, 4), kMon = +today().slice(5, 7);
 const mm = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
@@ -157,18 +157,20 @@ const goAbsen = () => { show('home'); setTimeout(() => $('absenBtns').scrollInto
   $('pJab').innerHTML = '<option value="">-</option>' + (ps || []).map(x => `<option>${esc(x.name)}</option>`).join('');
   paint(); fillForm(); setType('Izin'); $('lS').value = $('lE').value = today(); calcDays();
   const t = today();
-  const [s, j, d] = await Promise.all([
+  const [s, j, d, h] = await Promise.all([
     sb.from('office_settings').select('*').single(),
     me.jabatan ? sb.from('job_schedules').select('*').eq('jabatan', me.jabatan).maybeSingle() : Promise.resolve({ data: null }),
-    sb.from('dinas_assignments').select('*').eq('user_id', me.id).gte('end_date', t).order('start_date')]);
+    sb.from('dinas_assignments').select('*').eq('user_id', me.id).gte('end_date', t).order('start_date'),
+    sb.from('holidays').select('*').gte('date', t).order('date').limit(5)]);
   S = s.data; const J = j.data;
   SCH = { start: (J?.work_start || S.work_start).slice(0, 5), end: (J?.work_end || S.work_end).slice(0, 5), tol: J?.late_tolerance_min ?? S.late_tolerance_min, days: J?.work_days || [1, 2, 3, 4, 5, 6] };
   DNALL = d.data || []; DN = DNALL.filter(x => x.start_date <= t);
   LOCS = [{ name: 'Kantor', lat: S.office_lat, lng: S.office_lng, r: S.radius_m }, ...DN.map(x => ({ name: x.name, lat: x.lat, lng: x.lng, r: x.radius_m }))];
-  const dow = new Date(t + 'T12:00:00').getDay() || 7; isWork = SCH.days.includes(dow);
-  $('jam').textContent = isWork ? `${SCH.start} – ${SCH.end}` : 'Libur'; $('jS').textContent = isWork ? SCH.start : '--:--'; $('jE').textContent = isWork ? SCH.end : '--:--';
+  const dow = new Date(t + 'T12:00:00').getDay() || 7; HOLS = h.data || []; HOL = HOLS.find(x => x.date === t && x.is_off) || null; isWork = SCH.days.includes(dow) && !HOL;
+  $('jam').textContent = isWork ? `${SCH.start} – ${SCH.end}` : (HOL ? '🎌 ' + HOL.name : 'Libur'); $('jS').textContent = isWork ? SCH.start : '--:--'; $('jE').textContent = isWork ? SCH.end : '--:--';
   $('dinasInfo').textContent = DN.length ? '📌 Dinas aktif: ' + DN.map(x => x.name).join(', ') : '';
   renderDinas();
+  const nx = HOLS.find(x => x.date > t && x.is_off); $('nextHol').textContent = nx ? `🎌 Libur berikutnya: ${nx.name} (${fmtDate(nx.date)})` : '';
   startGps(); load();
 })();
 setInterval(tick, 1000); tick();
@@ -227,7 +229,7 @@ function refresh() {
 }
 function hint() {
   let t, ic = '💡', c = 'bg-blue-50 text-blue-700';
-  if (!isWork && !todayRow) { t = 'Hari ini libur sesuai jadwal jabatan Anda. Selamat beristirahat!'; ic = '🌴'; c = 'bg-slate-50 text-slate-600'; }
+  if (!isWork && !todayRow) { t = HOL ? 'Hari ini libur: ' + HOL.name + '. Absen ditutup. Selamat berlibur!' : 'Hari ini libur sesuai jadwal jabatan Anda. Selamat beristirahat!'; ic = '🌴'; c = 'bg-slate-50 text-slate-600'; }
   else if (gpsErr) { t = 'GPS belum aktif. Izinkan akses lokasi di browser, nyalakan GPS, lalu ketuk "Coba lagi".'; ic = '📍'; c = 'bg-rose-50 text-rose-700'; }
   else if (!pos || !best) { t = 'Mencari lokasi Anda… pastikan GPS menyala dan Anda berada di tempat terbuka.'; ic = '🛰️'; c = 'bg-slate-50 text-slate-600'; }
   else if (todayRow?.check_out) { t = 'Absensi hari ini sudah lengkap. Terima kasih!'; ic = '🎉'; c = 'bg-emerald-50 text-emerald-700'; }
